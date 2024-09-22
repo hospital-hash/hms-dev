@@ -1,0 +1,39 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+class CreatePhCounterFunds extends Migration
+{
+    /**
+     * Run the migrations.
+     *
+     * @return void
+     */
+    public function up()
+    {
+        Schema::create('ph_counter_funds', function (Blueprint $table) {
+            $table->id();
+            $table->string('from_date',50)->nullable();
+            $table->string('to_date',50)->nullable();
+            $table->string('statment_no',50)->nullable();
+            $table->string('denominations',50)->nullable();
+            $table->string('numbers',50)->nullable();
+            $table->string('amounts',50)->nullable();
+            $table->string('status',10)->default(1)->comment('1 paid, 0 unpaid, 2 delete');
+            $table->string('timestamp',20)->nullable();
+            $table->timestamps();
+        });
+    }
+
+    /**
+     * Reverse the migrations.
+     *
+     * @return void
+     */
+    public function down()
+    {
+        Schema::dropIfExists('ph_counter_funds');
+    }
+}
