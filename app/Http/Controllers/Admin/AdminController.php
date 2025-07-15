@@ -30,10 +30,19 @@ use App\Models\Member_detail;
 use App\Models\member_role;
 use App\Models\Referral_by_master;
 use App\Models\Admin\Doctor_charge_master;
+use Illuminate\Support\Str;
+
 
 use Excel;
 use App\Exports\SocServiceCharge;
 use App\Imports\SocServiceChargeImport;
+use App\Models\Marketing\{
+    MarketingProMaster,  
+    MarketingCompanyWiseDoctorCommission
+};
+use App\Models\Incentive\{
+    Incentive_incentive_master,
+};
 
 error_reporting(0);
 class AdminController extends Controller
@@ -81,12 +90,80 @@ class AdminController extends Controller
             $db->opd_service_discount = ($post_data['opd_service_discount']) ? $post_data['opd_service_discount'] : 'false';
             $db->timestamp = time();
             $db->save();
+            $last_ins_id = DB::getPDO()->lastInsertId();
+            // insert data into MarketingCompanyWiseDoctorCommission table
+            $ins = new MarketingCompanyWiseDoctorCommission;
+            $ins->uid = Str::uuid()->toString();
+            $ins->tpa_master_id = $last_ins_id;
+            $ins->medicine = (@$post_data['medicine']==true) ? 1 : 0;
+            $ins->implant = (@$post_data['implant']==true) ? 1 : 0;
+            $ins->paid_free_status = (@$post_data['paid_free_status']=='Paid') ? 'Paid' : 'Free';
+            $ins->commission_percent = (@$post_data['commission_percent']==true) ? $post_data['commission_percent'] : 0;
+            $ins->save();
+            // insert data into Incentive_incentive_master table
+            for($i=0; $i<count($post_data['incentive_for']); $i++)
+            {
+                if($post_data['incentive_for'][$i]=='hospital')
+                {
+                    $permission_status = (@$post_data['hospital_service_'.$i]) ? 1 : 0;
+                }
+                if($post_data['incentive_for'][$i]=='pharmacy')
+                {
+                    $permission_status = (@$post_data['pharmacy_service_'.$i]) ? 1 : 0;
+                }
+                if($post_data['incentive_for'][$i]=='implant')
+                {
+                    $permission_status = (@$post_data['implant_service_'.$i]) ? 1 : 0;
+                }
+                if($post_data['incentive_for'][$i]=='free_paid')
+                {
+                    $permission_status = (@$post_data['free_paid_service_'.$i]) ? 1 : 0;
+                }
+                if($post_data['incentive_for'][$i]=='checkSettlement')
+                {
+                    $permission_status = (@$post_data['checkSettlement_'.$i]) ? 1 : 0;
+                }
+                if($post_data['incentive_for'][$i]=='free_paid')
+                {
+                    $permission_status = (@$post_data['free_paid_service_'.$i]) ? 1 : 0;
+                }
+                if($post_data['incentive_for'][$i]=='checkSettlement')
+                {
+                    $permission_status = (@$post_data['checkSettlement_'.$i]) ? 1 : 0;
+                }
+                if($post_data['incentive_for'][$i]=='incentive_amt')
+                {
+                    $permission_status = (@$post_data['incentive_amt_'.$i]) ? $post_data['incentive_amt_'.$i] : 0;
+                }
+                $qry = Incentive_incentive_master::where(['company_id'=>$last_ins_id,'incentive_for'=>$post_data['incentive_for'][$i]])->first();
+                if($qry)
+                {
+                    Incentive_incentive_master::where(['company_id'=>$last_ins_id,'incentive_for'=>$post_data['incentive_for'][$i],'id'=>$qry->id])->update(['permission_status'=>$permission_status]);
+                }
+                else
+                {
+                    $ins = new Incentive_incentive_master;
+                    $ins->uid = Str::uuid()->toString();
+                    $ins->order_id = time().$i;
+                    $ins->company_id = $last_ins_id;
+                    $ins->billing_head_id = '';
+                    $ins->incentive_for = $post_data['incentive_for'][$i];
+                    $ins->permission_status = $permission_status;
+                    $ins->center_code = Auth()->User()->center_code;
+                    $ins->created_by_id = Auth()->User()->id;
+                    $ins->created_by_name = Auth()->User()->name;
+                    $ins->status = 1;
+                    $ins->time_stamps = time();
+                    $ins->save();
+                }
+            }
 
             return redirect()->back()->with('success',$page_data['page_title'].' Added Successfully.');
         }
         else
         {
             $results = TPA_Master::whereIn('status',[0,1])->orderBy('id','DESC')->paginate(1000);
+            $page_data['incentives'] = [];
             return view('admin/tpa_master',['results'=>$results,'page_data'=>$page_data]);
         }
     }
@@ -117,6 +194,10 @@ class AdminController extends Controller
     function update_tpa_master(Request $request,$id)
     {
         $page_data = array("page_title" => "TPA Master", "page_url" => "admin/tpa-master");
+        $results = TPA_Master::whereIn('status',[0,1])->orderBy('id','DESC')->paginate(15);
+        $row = TPA_Master::where('id',$id)->first();
+        $page_data['commission'] = MarketingCompanyWiseDoctorCommission::where(['tpa_master_id'=>$row->id])->first();
+        $page_data['incentives'] = Incentive_incentive_master::where(['company_id'=>$row->id])->get();
         if($post_data = $request->all())
         {
             $request->validate([
@@ -150,12 +231,66 @@ class AdminController extends Controller
             $db['mediclaim_status'] = ($post_data['mediclaim_status']) ? $post_data['mediclaim_status'] : 'false';
             $db['opd_service_discount'] = ($post_data['opd_service_discount']) ? $post_data['opd_service_discount'] : 'false';
             TPA_Master::where('id',$id)->update($db);
+
+            $last_ins_id = $id;
+            $UpData['medicine'] = (@$post_data['medicine']) ? 1 : 0;
+            $UpData['implant'] = (@$post_data['implant']) ? 1 : 0;
+            $UpData['paid_free_status'] = (@$post_data['paid_free_status']=='Paid') ? 'Paid' : 'Free';
+            $UpData['commission_percent'] = (@$post_data['commission_percent']) ? $post_data['commission_percent'] : 0;
+            MarketingCompanyWiseDoctorCommission::where(['tpa_master_id'=>$last_ins_id,'id'=>$page_data['commission']->id])->update($UpData);
+            // insert data into Incentive_incentive_master table
+            for($i=0; $i<count($post_data['incentive_for']); $i++)
+            {
+                if($post_data['incentive_for'][$i]=='hospital')
+                {
+                    $permission_status = (@$post_data['hospital_service_'.$i]) ? 1 : 0;
+                }
+                if($post_data['incentive_for'][$i]=='pharmacy')
+                {
+                    $permission_status = (@$post_data['pharmacy_service_'.$i]) ? 1 : 0;
+                }
+                if($post_data['incentive_for'][$i]=='implant')
+                {
+                    $permission_status = (@$post_data['implant_service_'.$i]) ? 1 : 0;
+                }
+                if($post_data['incentive_for'][$i]=='free_paid')
+                {
+                    $permission_status = (@$post_data['free_paid_service_'.$i]) ? 1 : 0;
+                }
+                if($post_data['incentive_for'][$i]=='checkSettlement')
+                {
+                    $permission_status = (@$post_data['checkSettlement_'.$i]) ? 1 : 0;
+                }
+                if($post_data['incentive_for'][$i]=='incentive_amt')
+                {
+                    $permission_status = (@$post_data['incentive_amt_'.$i]) ? $post_data['incentive_amt_'.$i] : 0;
+                }
+                $qry = Incentive_incentive_master::where(['company_id'=>$last_ins_id,'incentive_for'=>$post_data['incentive_for'][$i]])->first();
+                if($qry)
+                {
+                    Incentive_incentive_master::where(['company_id'=>$last_ins_id,'incentive_for'=>$post_data['incentive_for'][$i],'id'=>$qry->id])->update(['permission_status'=>$permission_status]);
+                }
+                else
+                {
+                    $ins = new Incentive_incentive_master;
+                    $ins->uid = Str::uuid()->toString();
+                    $ins->order_id = time().$i;
+                    $ins->company_id = $last_ins_id;
+                    $ins->billing_head_id = '';
+                    $ins->incentive_for = $post_data['incentive_for'][$i];
+                    $ins->permission_status = $permission_status;
+                    $ins->center_code = Auth()->User()->center_code;
+                    $ins->created_by_id = Auth()->User()->id;
+                    $ins->created_by_name = Auth()->User()->name;
+                    $ins->status = 1;
+                    $ins->time_stamps = time();
+                    $ins->save();
+                }
+            }
             return redirect()->back()->with('success',$page_data['page_title'].' Update Successfully.');
         }
         else
         {
-            $results = TPA_Master::whereIn('status',[0,1])->orderBy('id','DESC')->paginate(15);
-            $row = TPA_Master::where('id',$id)->first();
             return view('admin/tpa_master',['row'=>$row,'results'=>$results,'id'=>$id,'page_data'=>$page_data]);
         }
         
@@ -499,7 +634,8 @@ class AdminController extends Controller
             {
                 // dd($row[1].' - '.$row[2].' - '.$row[3].' - '.$row[4].' - '.$row[5].' - '.$row[11]);
                 SOC_service::where('id',$row[0])->update([
-                    'soc_charge'=>$row[11]
+                    'soc_charge'=>$row[11],
+                    'code'=>$row[12],
                 ]);
             }
             return redirect()->back()->with('success',' Excel Update Successfully');
@@ -547,7 +683,7 @@ class AdminController extends Controller
     function soc_services(Request $request, $tpa_id,$billing_head_id,$service_head_id)
     {
         $page_data = array("page_title" => "SOC Services", "page_url" => "/admin/soc-master",'store_url'=>'/admin/store-soc-services/'.$tpa_id.'/'.$billing_head_id.'/'.$service_head_id,'tpa_id'=>$tpa_id,'billing_head_id'=>$billing_head_id,'service_head_id'=>$service_head_id);
-        $results = Service_master::whereIn('status',[1])->where('service_head_id',$service_head_id)->orderBy('id','DESC')->get();
+        $results = Service_master::whereIn('status',[1])->where('service_head_id',$service_head_id)->orderBy('id','DESC')->paginate(50);
         $soc_services = SOC_service::where(['company_id'=>$tpa_id,'billing_head_id'=>$billing_head_id,'service_head_id'=>$service_head_id])->get();
         return view('admin/soc_services',['results'=>$results,'page_data'=>$page_data,'soc_services'=>$soc_services]);
     }
@@ -596,26 +732,35 @@ class AdminController extends Controller
     function modify_soc_service_charge(Request $request)
     {
         $post_data = $request->all();
-        $row = SOC_service::where(['company_id'=>$post_data['tpa_id'],'billing_head_id'=>$post_data['billing_head_id'],'service_head_id'=>$post_data['service_head_id'], 'service_master_id'=>$post_data['service_master_id'], 'ward_id'=>$post_data['ward_id']])->first();
-        if($row==true)
+        if($post_data['serviceFor']=='price')
         {
-            SOC_service::where(['company_id'=>$post_data['tpa_id'],'billing_head_id'=>$post_data['billing_head_id'],'service_head_id'=>$post_data['service_head_id'], 'service_master_id'=>$post_data['service_master_id'], 'ward_id'=>$post_data['ward_id']])->update(['soc_charge'=>$post_data['service_charge']]);
-            $message = "SOC Charge Update Successfully";
+            $row = SOC_service::where(['company_id'=>$post_data['tpa_id'],'billing_head_id'=>$post_data['billing_head_id'],'service_head_id'=>$post_data['service_head_id'], 'service_master_id'=>$post_data['service_master_id'], 'ward_id'=>$post_data['ward_id']])->first();
+            if($row==true)
+            {
+                SOC_service::where(['company_id'=>$post_data['tpa_id'],'billing_head_id'=>$post_data['billing_head_id'],'service_head_id'=>$post_data['service_head_id'], 'service_master_id'=>$post_data['service_master_id'], 'ward_id'=>$post_data['ward_id']])->update(['soc_charge'=>$post_data['service_charge']]);
+                $message = "SOC Charge Update Successfully";
+            }
+            else
+            {
+                $db = new SOC_service;
+                $db->company_id = $post_data['tpa_id'];
+                $db->billing_head_id = $post_data['billing_head_id'];
+                $db->service_head_id = $post_data['service_head_id'];
+                $db->service_master_id = $post_data['service_master_id'];
+                $db->ward_id = $post_data['ward_id'];
+                $db->soc_charge = $post_data['service_charge'];
+                $db->timestamp = time();
+                $db->save();
+                $message = "SOC Charge Added Successfully";
+            }
         }
         else
         {
-            $db = new SOC_service;
-            $db->company_id = $post_data['tpa_id'];
-            $db->billing_head_id = $post_data['billing_head_id'];
-            $db->service_head_id = $post_data['service_head_id'];
-            $db->service_master_id = $post_data['service_master_id'];
-            $db->ward_id = $post_data['ward_id'];
-            $db->soc_charge = $post_data['service_charge'];
-            $db->timestamp = time();
-            $db->save();
-            $message = "SOC Charge Added Successfully";
+            SOC_service::where(['company_id'=>$post_data['tpa_id'],'billing_head_id'=>$post_data['billing_head_id'],'service_head_id'=>$post_data['service_head_id'], 'service_master_id'=>$post_data['service_master_id']])->update(['code'=>$post_data['service_charge']]);
+                $message = "Code Update Successfully";
         }
         echo $message;
+        
          
     }
     function pharmacy_discount_scheme()

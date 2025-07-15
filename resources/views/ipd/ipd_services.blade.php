@@ -13,6 +13,7 @@
                 window.open("{{ session('other_url') }}", "_blank");
             </script>
         @endif
+        
         <div class="row <?php if(@$id){echo "";}else{echo 'btn_form_XXX';}?> ">
             <?php error_reporting(0);?>
             <div class="col-md-12 col-sm-12">
@@ -125,17 +126,15 @@
                                 <tbody class="ipd_table_response_data">
                                     <?php 
                                         $i=1; if(count($results)>0){foreach($results as $result){
-                                            $sub_ward = DB::table('sub_wards')->where('id',$result->sub_ward_id)->first();
                                     ?>
                                     <tr class="odd gradeX" <?php if($result->update_timestamp!=''){?> style="color:red" <?php }?> >
                                         <td nowrap="nowrap">{{@$i++}}</td>
                                         <td nowrap="nowrap"><a href="javascript:void(0)" class="get_ipd_patient_data add_btn" data-uhid="{{@$result->member_code}}" data-ipid="{{$result->ip_id}}">{{@$result->member_code}}</a></td>
                                         <td nowrap="nowrap">{{@$result->ip_id}}</td>
-                                        <td nowrap="nowrap">{{ucwords(get_patient_by_patient_code($result->member_code)->first_name.' '.get_patient_by_patient_code($result->member_code)->middle_name.' '.get_patient_by_patient_code($result->member_code)->last_name)}}</td>
-                                        <!--<td nowrap="nowrap">{{@$result->first_name.' '.@$result->middle_name.' '.@$result->last_name}}</td>-->
+                                        <td nowrap="nowrap">{{@$result->first_name}} {{@$result->middle_name}} {{@$result->last_name}}</td>
                                         <td nowrap="nowrap">{{@$result->company_name}}</td>
                                         <td nowrap="nowrap">{{@$result->department_name}}</td>
-                                        <td nowrap="nowrap">{{@$sub_ward->name}}</td>
+                                        <td nowrap="nowrap">{{@$result->name}}</td>
                                         <td nowrap="nowrap">{{@$result->bed_name}}</td>
                                         <td nowrap="nowrap">{{@substr($result->created_at,0,10)}}</td>
                                     </tr>

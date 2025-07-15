@@ -316,17 +316,19 @@
                                             
                                             $id = get_row_with_where_condition_with_selected_column('opd_consultations',$opd_where,$opd_column)->id;
                                             $timestamp =  get_row_with_where_condition_with_selected_column('opd_consultations',$opd_where,$opd_column)->timestamp;
-                                            $link_url = url("opd/receipt/$id/discharge-bill-receipt/$timestamp");
+                                            // $link_url = url("opd/receipt/$id/discharge-bill-receipt/$timestamp");
+                                            $serviceId = $page_data['opdService']->id;
+                                            $link_url = url("/opd/opd_service_print/".$serviceId);
                                         }
                                         if($result_row->service_type=='IPD')
                                         {
-                                            $ipd_where['ip_id'] = $result->opid_ipid;
+                                            $ipd_where['ip_id'] = $result_row->opid_ipid;
                                             $ipd_column = array('ip_id','id','timestamp');
                                             
                                             $id = get_row_with_where_condition_with_selected_column('ipd_consultations',$ipd_where,$ipd_column)->id;
                                             $timestamp =  get_row_with_where_condition_with_selected_column('ipd_consultations',$ipd_where,$ipd_column)->timestamp;
                                             $new_uhid = str_replace('/','_',$result_row->uhid);
-                                            $new_ipid = str_replace('/','_',$result->opid_ipid);
+                                            $new_ipid = str_replace('/','_',$result_row->opid_ipid);
                                             $link_url = url("ipd/ipd-discharge-bill-print/$new_uhid/$new_ipid");
                                         }
                                             

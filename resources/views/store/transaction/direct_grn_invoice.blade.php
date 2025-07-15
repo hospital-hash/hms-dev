@@ -40,11 +40,12 @@
         <tr class="">
             <th style="border-left:1px solid #000000; border-right:1px solid #000000; border-bottom:1px solid #000000;"> Sr. No	 </th>
             <th style="border-right:1px solid #000000; border-bottom:1px solid #000000;"> Item </th>
-            <th style="border-right:1px solid #000000; border-bottom:1px solid #000000;"> Unit </th>
+            <!-- <th style="border-right:1px solid #000000; border-bottom:1px solid #000000;"> Unit </th> -->
             <th style="border-right:1px solid #000000; border-bottom:1px solid #000000;"> Batch </th>
             <th style="border-right:1px solid #000000; border-bottom:1px solid #000000;"> Model </th>
             <th style="border-right:1px solid #000000; border-bottom:1px solid #000000;"> Exp Date </th>
             <th style="border-right:1px solid #000000; border-bottom:1px solid #000000;"> Company </th>
+            <th style="border-right:1px solid #000000; border-bottom:1px solid #000000;"> Unit </th>
             <th style="border-right:1px solid #000000; border-bottom:1px solid #000000;"> Req Qty </th>
             <th style="border-right:1px solid #000000; border-bottom:1px solid #000000;"> Free Qty </th>
             <th style="border-right:1px solid #000000; border-bottom:1px solid #000000;"> PTR </th>
@@ -72,11 +73,12 @@
         <tr class="odd gradeX">
             <td style="border-left:1px solid #000000; border-right:1px solid #000000; border-bottom:1px solid #000000;">{{$i++}}</td>
             <td style="border-left:1px solid #000000; border-right:1px solid #000000; border-bottom:1px solid #000000;">{{$item->item_name}}</td>
-            <td style="border-right:1px solid #000000; border-bottom:1px solid #000000;">{{$item->item_unit_name}}</td>
+            <!-- <td style="border-right:1px solid #000000; border-bottom:1px solid #000000;">{{$item->item_unit_name}}</td> -->
             <td style="border-right:1px solid #000000; border-bottom:1px solid #000000;">{{$item->batch_no}}</td>
             <td style="border-right:1px solid #000000; border-bottom:1px solid #000000;">{{$item->model_no}}</td>
             <td style="border-right:1px solid #000000; border-bottom:1px solid #000000;">{{$item->exp_date}}</td>
             <td style="border-right:1px solid #000000; border-bottom:1px solid #000000;">{{$item->company_name}}</td>
+            <td style="border-right:1px solid #000000; border-bottom:1px solid #000000;">{{$item->item_unit_name}}</td>
             <td style="border-right:1px solid #000000; border-bottom:1px solid #000000;">{{$item->rquired_qty}}</td>
             <td style="border-right:1px solid #000000; border-bottom:1px solid #000000;">{{$item->free_qty}}</td>
             <td style="border-right:1px solid #000000; border-bottom:1px solid #000000;">{{round($item->ptr_amt)}}</td>
@@ -126,8 +128,8 @@
             <td style="float:right; width:100px;">: <strong style="float:right;">{{number_format($result->on_bill_discount_in_rupees,2)}}</strong></td>
         </tr>
         <tr>
-            <td style="width:150px;"><strong></td>
-            <td></td>
+        <td style="width:150px;"><strong>Remarks</strong> : </td>
+        <td>{{ucfirst(Auth()->User()->name)}}</td>
             <td style="width:900px;"></td>
             <td style="width:150px;"><strong>Extra</strong></td>
             <td style="float:right; width:100px;">: <strong style="float:right;">{{number_format($result->total_extra_amount,2)}}</strong></td>

@@ -144,7 +144,7 @@ class OPDController extends Master_OPD_Controller
         OPD_cart::where(['service_session_id'=>$service_session_id])->delete();
         $member_code = $request->get('member_code');
         $output = '';
-        $results = DB::table('patients')->where("patient_code","like","%".$member_code."%")->whereIn('status',[0,1])->limit(10)->get();
+        $results = DB::table('patients')->select('id','title','first_name','middle_name','last_name','patient_code','age','gender_id','guardian_name','local_address','mobile')->where("patient_code","like","%".$member_code."%")->whereIn('status',[0,1])->limit(10)->get();
         $idcode = 'WPID';
         $table_name = 'opd_consultations';
         $output .= '<ul style="list-style: none;">';
@@ -350,7 +350,7 @@ class OPDController extends Master_OPD_Controller
                
                 $ageCalculator = calculateAge($patientDob); 
                 $patientCurrentAge = $ageCalculator['years']. ' '. $ageCalculator['months']. ' '. $ageCalculator['days'];
-               
+                // die();
                 if($patient->patient_type!=Auth()->User()->user_type)
                 {
                     return redirect()->back()->with('error','This Patient is '.$patient->patient_type.', You are not allowed Book Consultation.');
@@ -1056,7 +1056,7 @@ class OPDController extends Master_OPD_Controller
     function get_result_for_opd_table_search(Request $request)
     {
         $data = $request->all();
-        $search_query = OPD_Consultation::query();
+        $search_query = DB::table('opd_consultations as oc');
         if($data['search_opid']!='')
         {
             $search_query->where("op_id","like","%".$data['search_opid']."%");
@@ -1073,8 +1073,14 @@ class OPDController extends Master_OPD_Controller
         {
             $search_query->where("created_at","like","%".$data['search_create_at']."%");
         }
-
-        $results = $search_query->get();
+        $results = $search_query
+                   ->select('oc.member_code','oc.op_id','oc.created_at',
+                    'p.title','p.first_name','p.middle_name','p.last_name',
+                    'tm.credit_compay'
+                   )
+                   ->leftJoin('patients as p','oc.member_code','=','p.patient_code')
+                   ->leftJoin('tpa_masters as tm','oc.company_id','=','tm.id')
+                   ->get();
         $output = '';
         $i=1;
         foreach($results as $result)
@@ -1085,12 +1091,12 @@ class OPDController extends Master_OPD_Controller
                 <td nowrap><a href="javascript:void(0)" class="get_opd_data add_btn" data-opid="'.@$result->op_id.'" data-uhid="'.@$result->member_code.'">'.$result->op_id.'</a></td>
                 <td nowrap>'.$result->member_code.'</td>
                 <td nowrap>'.
-                    @get_patient_by_patient_code($result->member_code)->title.' '.
-                    @get_patient_by_patient_code($result->member_code)->first_name.' '.
-                    @get_patient_by_patient_code($result->member_code)->middle_name.' '.
-                    @get_patient_by_patient_code($result->member_code)->last_name
+                    @$result->title.' '.
+                    @$result->first_name.' '.
+                    @$result->middle_name.' '.
+                    @$result->last_name
                 .'</td>
-                <td nowrap>'.get_company_by_id($result->company_id)->credit_compay.'</td>
+                <td nowrap>'.$result->credit_compay.'</td>
                 <td nowrap>'.@$result->created_at.'</td>
             </tr>
             ';
@@ -2966,11 +2972,20 @@ class OPDController extends Master_OPD_Controller
                             if($link_module_id !='' && $link_module_name!='')
                             {
                                 $link_module_status = 1;
+                                if($link_module_id==1)
+                                {
+                                    $link_module_code = "Laboratory";
+                                }
+                                if($link_module_id==2)
+                                {
+                                    $link_module_code = "Diagnostic";
+                                }
                                 
                             }
                             ########## insert data in opd service cart.
+                            $packageCartOrderId = 'OPD/PAC/'.$cart_order_id;
                             $db = new OpdPackageCart;
-                            $db->order_id = 'OPD/PAC/'.$cart_order_id;
+                            $db->order_id = $packageCartOrderId;
                             $db->bill_no = $billNo;
                             $db->receipt_no = $receipt_no;
                             $db->request_id = $request_id;
@@ -2993,6 +3008,24 @@ class OPDController extends Master_OPD_Controller
                             $db->service_head_id = $packageService->service_head_id;
                             $db->service_master_id = $packageService->service_master_code;
                             $db->save();
+                            ########## instert data into token table ##########
+                            $insToken = new Hospital_token;
+                            $insToken->uid = Str::uuid()->toString();
+                            $insToken->token_no = get_today_order_id('TOKEN/NO', 'hospital_tokens');
+                            $insToken->token_for = $link_module_code.'Package';
+                            $insToken->token_for_receipt_no = $receipt_no;
+                            $insToken->cart_order_id = $packageCartOrderId;
+                            $insToken->uhid = $opdConslt->member_code;
+                            $insToken->ipid_opid = $opdConslt->op_id;
+                            $insToken->link_module_id = $link_module_id;
+                            $insToken->patient_type = $patient->patient_type;
+                            $insToken->assign_no = 0;
+                            $insToken->center_code = Auth()->User()->center_code;
+                            $insToken->created_by_id = Auth()->User()->id;
+                            $insToken->created_by_name = Auth()->User()->name;
+                            $insToken->status = 0;
+                            $insToken->time_stamps = time();
+                            $insToken->save();
                         }
                         // insert opd service data 
                         $Ins = new OpdPackage;
@@ -3443,12 +3476,14 @@ class OPDController extends Master_OPD_Controller
     }
     function opd_service_print(Request $request,$id,$type="")
     {
+        // 'cancellation_receipt_no','=',NULL
         $page_data = get_current_page_data();
         $opd_const = OPD_Service::select('id','opid')->where('id',$id)->first();
         $opid = $opd_const->opid;
         $result = OPD_Consultation::where('op_id',$opid)->first();
         $opd_services = OPD_Service::where('id',$id)->first();
-        $opd_service_carts = OPD_Service_cart::where(['receipt_no'=>$opd_services->receipt_no,'opid'=>$opd_services->opid])->where('cancellation_receipt_no','=',NULL)->get();
+        $page_data['refund'] = OPD_Refund::where(['service_receipt_no'=>$opd_services->receipt_no])->first();
+        $opd_service_carts = OPD_Service_cart::where(['receipt_no'=>$opd_services->receipt_no,'opid'=>$opd_services->opid])->get();
         $page_data['bill_detail'] = HospitalController::get_opd_service_bill_receipt_detail($id, $opd_services->timestamp);
         return view('opd/opd_service_print',['result'=>$result,'opid'=>$opid,'opd_services'=>$opd_services,'opd_service_carts'=>$opd_service_carts,'type'=>$type,'page_data'=>$page_data]);
     }

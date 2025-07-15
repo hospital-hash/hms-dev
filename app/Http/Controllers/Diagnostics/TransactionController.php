@@ -120,6 +120,7 @@ class TransactionController extends DiagnosticMasterController
                     $results = DB::table('ipd_service_carts')->where(['receipt_no'=>$result->receipt_no,'uhid'=>$post_data['uhid'],'ipid'=>$post_data['ipid_opid'],'link_module_id'=>2])->get();
                 }
             }
+            // echo "<pre>";dd($results);
             return view('diagnostics/sample_details',['results'=>$results,'result_row'=>$result,'page_data'=>$page_data,'post_data'=>$post_data]);
         }
         else

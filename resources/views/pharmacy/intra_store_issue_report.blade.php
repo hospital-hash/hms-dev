@@ -14,7 +14,7 @@
                 <div class="card">
                     <div class="card-body ">
                         <div class="card-body " id="bar-parent5">
-                            <form method="post" action="{{url($page_data['search_url'])}}" id="save_grn_purchase_cart">
+                            <form method="post" action="{{url((string) $page_data['search_url'])}}" id="save_grn_purchase_cart">
                                 @csrf
                                 <div class="row">
                                     <div class="form-group row">
@@ -148,7 +148,7 @@
                                         <td nowrap>{{$result->item_hns_code}}</td>
                                         <td nowrap>{{$result->cart_batch_no}}</td>
                                         <td nowrap>{{$result->cart_exp_date}}</td>
-                                        <td nowrap><span style="float:right">{{number_format($result->cart_loose_quantity,2)}}</span></td>
+                                        <td nowrap><span style="float:right">{{$result->cart_loose_quantity}}</span></td>
                                         <td nowrap><span style="float:right">{{number_format($result->batch_ptr,2)}}</span></td>
                                         <td nowrap><span style="float:right">{{number_format($loose_ptr_amount,2)}}</span></td>
                                         <td nowrap><span style="float:right">{{number_format($result->item_sgst)}}</span></td>

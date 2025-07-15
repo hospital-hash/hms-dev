@@ -14,7 +14,8 @@ class Kernel extends ConsoleKernel
      */
     protected $commands = [
         // Commands\StoreCronJob::class,
-        Commands\TestCron::class,
+        // Commands\TestCron::class,
+        Commands\phBatchLiveCorn::class,
     ];
 
     /**
@@ -27,7 +28,7 @@ class Kernel extends ConsoleKernel
     {
         // $schedule->command('inspire')->hourly();
         // $schedule->command('storeCronJob:daily')->everyMinute();
-        $schedule->command('test:cron')->everyMinute();
+        $schedule->command('phBatchLiveCorn:corn')->everyMinute();
     }
 
     /**

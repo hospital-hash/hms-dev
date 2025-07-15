@@ -1,0 +1,34 @@
+# Laravel defaults
+/vendor
+/node_modules
+/public/storage
+/storage/*.key
+.env
+
+
+
+## other directories
+
+
+/11.11.24
+/11.11.24backup.zip
+/11composer.json
+/11routes
+/154mvc.zip
+/app1
+/public/united/*
+/database1
+/db_backup_2023
+/old
+/oldresources
+/oldserver.php
+/resources1
+/u2023.sql
+/laravel.log
+/pending work.txt
+/start-laravel-server.bat
+/theme
+/script.sh
+/script_one.sh
+/IntraStoreReportController.php 
+schema_only.sql

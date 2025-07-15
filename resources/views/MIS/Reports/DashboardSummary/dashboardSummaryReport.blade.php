@@ -22,6 +22,10 @@
         @include('return_response_msessage')
         <!-- start widget -->
         <?php
+            $userPermission = DB::table('user_role_permissions as urp')->select('rm.route_url')
+                              ->join('role_modules as rm','urp.role_module_id','=','rm.id')
+                              ->where(['member_id'=>Auth()->User()->id])
+                              ->pluck('rm.route_url')->toArray();
             $dasboardSummarys = DB::table('user_role_permissions')->select('role_id')->where(['member_id'=>Auth()->User()->id,'role_module_name'=>'Dashboard'])->get();
             $userDashboard = [];
             foreach($dasboardSummarys as $dasboardSummary)
@@ -33,7 +37,7 @@
 
 
         <div class="page-content-wrapper">
-            <div class="page-content">
+            <div style="height:400px;">
         <!-- mediclaim summary goes here -->
         <?php 
             $monthFromDate = date("Y-m-d 00:00:00", strtotime(date("Y-m-1")));
@@ -701,7 +705,7 @@
                 $totalPharmacyBatchs = DB::table('ph_grn_batches')->select('mrp','ptr','loose_qty','expiry_date','unit')->get();
                 foreach($totalPharmacyBatchs as $totalPharmacyBatch)
                 {
-                    if($totalPharmacyBatch->loose_qty>0)
+                    if(round($totalPharmacyBatch->loose_qty)>0)
                     {
                         $totalMrp += $totalPharmacyBatch->mrp;
                         $totalPtr += $totalPharmacyBatch->ptr;
@@ -713,10 +717,10 @@
                         $totalPharmacyPtrLoose += $parmacyPtrLoose;
                     }   
                 }
-                $totalPharmacyDepBatchStocks = DB::table('ph_intra_store_batch_stocks')->select('mrp','ptr','loose_qty','sys_qty','unit')->get();
+                $totalPharmacyDepBatchStocks = DB::table('ph_intra_store_batch_stocks')->select('mrp','ptr','loose_qty','sys_qty','unit')->where('loose_qty','>',0)->get();
                 foreach($totalPharmacyDepBatchStocks as $totalPharmacyDepBatchStock)
                 {
-                    if($totalPharmacyDepBatchStock->loose_qty>0){
+                    if(round($totalPharmacyDepBatchStock->loose_qty)>0){
                         $pharmacy_department_loose_ptr = ($totalPharmacyDepBatchStock->ptr/$totalPharmacyDepBatchStock->unit)*$totalPharmacyDepBatchStock->loose_qty;
                         $totalPharmacyDepartmentLoosePtr += $pharmacy_department_loose_ptr; 
                     }
@@ -968,6 +972,654 @@
                             <div class="col">
                                 <h4 class="fw-bold mb-0" style="color:#fff">{{number_format($totalAccountDistribution)}}.00</h4>
                                 <span class="fw-bold mb-0 col-white" style="font-size:12px;"> Total Distribution</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+        </div>
+        <?php } ?>
+        <?php 
+            if($type=='lab' || $type=='all'){
+                $opdLabServiceCart = DB::table('opd_service_carts')
+                                    ->select('id')
+                                    ->where(['service_type'=>'internal','link_module_id'=>1])
+                                    ->whereBetween('created_at',[$monthFromDate,$monthToDate])
+                                    ->count('id');
+                $ipdLabServiceCart = DB::table('ipd_service_carts')
+                                    ->select('id')
+                                    ->where(['service_type'=>'internal','link_module_id'=>1])
+                                    ->whereBetween('created_at',[$monthFromDate,$monthToDate])
+                                    ->count('id');
+
+                $opdLabCancelledServiceCart = DB::table('opd_service_carts')
+                                    ->select('id')
+                                    ->where(['service_type'=>'internal','link_module_id'=>1])
+                                    ->where('cancellation_receipt_no','!=',null)
+                                    ->whereBetween('created_at',[$monthFromDate,$monthToDate])
+                                    ->count('id');
+                $ipdLabCancelledServiceCart = DB::table('ipd_service_carts')
+                                    ->select('id')
+                                    ->where(['service_type'=>'internal','link_module_id'=>1])
+                                    ->where('cancellation_receipt_no','!=',null)
+                                    ->whereBetween('created_at',[$monthFromDate,$monthToDate])
+                                    ->count('id');
+
+                $labSampleCollectionServices = DB::table('lab_sample_collection_carts')
+                                    ->select('id')
+                                    ->where(['patient_type'=>'internal'])
+                                    ->whereBetween('created_at',[$monthFromDate,$monthToDate])
+                                    ->count('id');
+                
+                $labSampleVerify = DB::table('lab_sample_verify_carts')
+                                    ->select('id')
+                                    ->where(['patient_type'=>'internal'])
+                                    ->whereBetween('created_at',[$monthFromDate,$monthToDate])
+                                    ->count('id');
+
+                $labReportServices = DB::table('lab_report_tests')
+                                    ->select('id','service_order_id')
+                                    // ->where(['status'=>1])
+                                    ->groupBy('service_order_id')
+                                    ->whereBetween('created_at',[$monthFromDate,$monthToDate])
+                                    ->count();
+                
+                $labReportAuthorizedServices = DB::table('lab_report_authorized_tests')
+                                    ->select('id')
+                                    // ->where(['status'=>1])
+                                    ->groupBy('service_master_code')
+                                    ->whereBetween('created_at',[$monthFromDate,$monthToDate])
+                                    ->count('id');
+        ?>
+        <div class="row">
+            <div class="col-md-12">
+                <div class="row">
+                    <div class="col-sm-12">
+                        <div class="panel">
+                            <header><strong>Lab Summary</strong>  </header>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <p><strong>Lab Monthly Summary</strong></p>
+        <div class="row">
+            <div class="col-md-2 col-xs-6 col-sm-4">
+                <a href="#" target="blank">
+                    <div class="card bg-blue" style="background-color:#a979d1;">
+                        <div class="card-body">
+                            <div class="col">
+                                <h4 class="fw-bold mb-0" style="color:#fff">{{number_format($opdLabServiceCart + $ipdLabServiceCart)}}.00</h4>
+                                <span class="fw-bold mb-0 col-white" style="font-size:12px;" > Tests Service</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-2 col-xs-6 col-sm-4">
+                <a href="#" target="blank">
+                    <div class="card bg-purpul" style="background-color:#a979d1;">
+                        <div class="card-body">
+                            <div class="col">
+                                <h4 class="fw-bold mb-0" style="color:#fff">{{number_format($opdLabCancelledServiceCart + $ipdLabCancelledServiceCart)}}.00</h4>
+                                <span class="fw-bold mb-0 col-white" style="font-size:12px;" > Cancelled Service</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-2 col-xs-12 col-sm-4">
+                <a href="#" target="blank">
+                    <div class="card bg-orange">
+                        <div class="card-body">
+                            <div class="col">
+                                <h4 class="fw-bold mb-0" style="color:#fff">{{number_format($labSampleCollectionServices)}}.00</h4>
+                                <span class="fw-bold mb-0 col-white" style="font-size:12px;">Sample Collection</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-2 col-xs-6 col-sm-4">
+                <a href="#" target="blank">
+                    <div class="card bg-secondary" style="background-color:#a979d1;">
+                        <div class="card-body">
+                            <div class="col">
+                                <h4 class="fw-bold mb-0" style="color:#fff">{{number_format($labSampleVerify,2)}}</h4>
+                                <span class="fw-bold mb-0 col-white" style="font-size:12px;"> Sample Verify</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-2 col-xs-6 col-sm-4">
+                <a href="#" target="blank">
+                    <div class="card bg-red" style="background-color:#a979d1;">
+                        <div class="card-body">
+                            <div class="col">
+                                <h4 class="fw-bold mb-0" style="color:#fff">{{number_format($labReportServices,2)}}</h4>
+                                <span class="fw-bold mb-0 col-white" style="font-size:12px;"> Lab Report</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-2 col-xs-6 col-sm-4">
+                <a href="#" target="blank">
+                    <div class="card bg-success" style="background-color:#a979d1;">
+                        <div class="card-body">
+                            <div class="col">
+                                <h4 class="fw-bold mb-0" style="color:#fff">{{number_format($labReportAuthorizedServices)}}.00</h4>
+                                <span class="fw-bold mb-0 col-white" style="font-size:12px;"> Report Authorized</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+        </div>
+        <?php } ?>
+        <?php 
+            if($type=='diagnostic' || $type=='all'){
+                $opdDiagnoServiceCart = DB::table('opd_service_carts')
+                                    ->select('id')
+                                    ->where(['service_type'=>'internal','link_module_id'=>2])
+                                    ->whereBetween('created_at',[$monthFromDate,$monthToDate])
+                                    ->count('id');
+                $ipdDiagnoServiceCart = DB::table('ipd_service_carts')
+                                    ->select('id')
+                                    ->where(['service_type'=>'internal','link_module_id'=>2])
+                                    ->whereBetween('created_at',[$monthFromDate,$monthToDate])
+                                    ->count('id');
+                
+                $opdDiagnoCancelledServiceCart = DB::table('opd_service_carts')
+                                    ->select('id')
+                                    ->where(['service_type'=>'internal','link_module_id'=>2])
+                                    ->where('cancellation_receipt_no','!=',null)
+                                    ->whereBetween('created_at',[$monthFromDate,$monthToDate])
+                                    ->count('id');
+                $ipdDiagnoCancelledServiceCart = DB::table('ipd_service_carts')
+                                    ->select('id')
+                                    ->where(['service_type'=>'internal','link_module_id'=>2])
+                                    ->where('cancellation_receipt_no','!=',null)
+                                    ->whereBetween('created_at',[$monthFromDate,$monthToDate])
+                                    ->count('id');
+
+                $diagnoSampleCollectionServices = DB::table('diagnostic_radiology_reception_carts')
+                                    ->select('id')
+                                    ->where(['patient_type'=>'internal'])
+                                    ->whereBetween('created_at',[$monthFromDate,$monthToDate])
+                                    ->count('id');
+
+                $diagnoReportServices = DB::table('diagnostic_reporting_carts')
+                                    ->select('id')
+                                    ->where(['patient_type'=>'internal'])
+                                    // ->groupBy('service_id','reporting_id')
+                                    ->whereBetween('created_at',[$monthFromDate,$monthToDate])
+                                    ->count('id');
+                $diagnoReportAuthorizationServices = DB::table('diagnostic_reporting_carts')
+                                    ->select('id')
+                                    ->where(['status'=>1,'patient_type'=>'internal'])
+                                    // ->groupBy('service_id','reporting_id')
+                                    ->whereBetween('created_at',[$monthFromDate,$monthToDate])
+                                    ->count('id');
+        ?>
+        <div class="row">
+            <div class="col-md-12">
+                <div class="row">
+                    <div class="col-sm-12">
+                        <div class="panel">
+                            <header><strong>Diagnostic Summary</strong>  </header>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <p><strong>Diagnostic Monthly Summary</strong></p>
+        <div class="row">
+            <div class="col-md-2 col-xs-6 col-sm-4">
+                <a href="#" target="blank">
+                    <div class="card bg-blue" style="background-color:#a979d1;">
+                        <div class="card-body">
+                            <div class="col">
+                                <h4 class="fw-bold mb-0" style="color:#fff">{{number_format($opdDiagnoServiceCart + $ipdDiagnoServiceCart)}}.00</h4>
+                                <span class="fw-bold mb-0 col-white" style="font-size:12px;" > Tests Services</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-2 col-xs-6 col-sm-4">
+                <a href="#" target="blank">
+                    <div class="card bg-blue" style="background-color:#a979d1;">
+                        <div class="card-body">
+                            <div class="col">
+                                <h4 class="fw-bold mb-0" style="color:#fff">{{number_format($opdDiagnoCancelledServiceCart + $ipdDiagnoCancelledServiceCart)}}.00</h4>
+                                <span class="fw-bold mb-0 col-white" style="font-size:12px;" > Cancelled Services</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-2 col-xs-12 col-sm-4">
+                <a href="#" target="blank">
+                    <div class="card bg-orange">
+                        <div class="card-body">
+                            <div class="col">
+                                <h4 class="fw-bold mb-0" style="color:#fff">{{number_format($diagnoSampleCollectionServices)}}.00</h4>
+                                <span class="fw-bold mb-0 col-white" style="font-size:12px;">Test Performed</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-2 col-xs-6 col-sm-4">
+                <a href="#" target="blank">
+                    <div class="card bg-red" style="background-color:#a979d1;">
+                        <div class="card-body">
+                            <div class="col">
+                                <h4 class="fw-bold mb-0" style="color:#fff">{{$diagnoReportAuthorizationServices}}</h4>
+                                <span class="fw-bold mb-0 col-white" style="font-size:12px;"> Total Reported</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-2 col-xs-6 col-sm-4">
+                <a href="#" target="blank">
+                    <div class="card bg-success" style="background-color:#a979d1;">
+                        <div class="card-body">
+                            <div class="col">
+                                <h4 class="fw-bold mb-0" style="color:#fff">{{number_format($diagnoReportServices)}}.00</h4>
+                                <span class="fw-bold mb-0 col-white" style="font-size:12px;"> Report Pending</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+        </div>
+        <?php } ?>
+        <?php 
+            if($type=='approvals' || $type=='all'){
+                $ipdPharmacyDiscount = DB::table('hospital_pharmacy_discount_approvals')
+                                       ->where(['status'=>0])->count('id');
+                $ipdHospitalDiscount = DB::table('hospital_discount_approvals')
+                                       ->where(['service_type'=>'IPD','status'=>0])->count('id');
+                $opdHospitalDiscount = DB::table('hospital_discount_approvals')
+                                       ->where(['service_type'=>'OPD','status'=>0])->count('id');
+                $phIntraStoreRequestion = DB::table('ph_intra_store_requisitions')
+                                          ->where(['status'=>0])->count('id');
+                $storeIndent = DB::table('store_indents')->where(['status'=>0])->count('id');
+                $opdRefund = DB::table('opd_refunds')->where(['status'=>0])->count('id');
+                $ipdReceiptCancellation = DB::table('hospital_payment_cancellations')->where(['module'=>'IPD','status'=>0])->count('id');
+
+
+        ?>
+        <div class="row">
+            <div class="col-md-12">
+                <div class="row">
+                    <div class="col-sm-12">
+                        <div class="panel">
+                            <header><strong>Pending Approval Summary</strong>  </header>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <p><strong>Pending approvals</strong></p>
+        <div class="row">
+            <div class="col-md-2 col-xs-6 col-sm-4">
+                <?php if (in_array("admin/transaction/approval/hospital-pharmacy-discount-approval", $userPermission)){?>
+                <a href="{{url('admin/transaction/approval/hospital-pharmacy-discount-approval')}}" target="blank">
+                    <?php }else{?>
+                <a href="#">
+                <?php }?>
+                    <div class="card bg-blue" style="background-color:#a979d1;">
+                        <div class="card-body">
+                            <div class="col">
+                                <h4 class="fw-bold mb-0" style="color:#fff">{{number_format($ipdPharmacyDiscount)}}.00</h4>
+                                <span class="fw-bold mb-0 col-white" style="font-size:12px;" > IPD Pharmacy</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-2 col-xs-6 col-sm-4">
+                <?php if (in_array("admin/transaction/approval/discount-level-one", $userPermission)){?>
+                <a href="{{url('admin/transaction/approval/discount-level-one')}}" target="blank">
+                    <?php }else{?>
+                <a href="#">
+                <?php }?>
+                    <div class="card bg-blue" style="background-color:#a979d1;">
+                        <div class="card-body">
+                            <div class="col">
+                                <h4 class="fw-bold mb-0" style="color:#fff">{{number_format($ipdHospitalDiscount)}}.00</h4>
+                                <span class="fw-bold mb-0 col-white" style="font-size:12px;" > IPD Hospital</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-2 col-xs-12 col-sm-4">
+                <?php if (in_array("admin/transaction/approval/discount-level-one", $userPermission)){?>
+                <a href="{{url('admin/transaction/approval/discount-level-one')}}" target="blank">
+                    <?php }else{?>
+                <a href="#">
+                <?php }?>
+                    <div class="card bg-orange">
+                        <div class="card-body">
+                            <div class="col">
+                                <h4 class="fw-bold mb-0" style="color:#fff">{{number_format($opdHospitalDiscount)}}.00</h4>
+                                <span class="fw-bold mb-0 col-white" style="font-size:12px;">OPD Hospital</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-2 col-xs-6 col-sm-4">
+                <?php if (in_array("pharmacy/transaction/intra-store/approval-requisition", $userPermission)){?>
+                <a href="{{url('pharmacy/transaction/intra-store/approval-requisition')}}" target="blank">
+                <?php }else{?>
+                <a href="#">
+                <?php }?>
+                    <div class="card bg-red" style="background-color:#a979d1;">
+                        <div class="card-body">
+                            <div class="col">
+                                <h4 class="fw-bold mb-0" style="color:#fff">{{$phIntraStoreRequestion}}</h4>
+                                <span class="fw-bold mb-0 col-white" style="font-size:12px;"> Pharmacy Indent</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-2 col-xs-6 col-sm-4">
+                <?php if (in_array("store/transaction/intra-store/indent-approval", $userPermission)){?>
+                <a href="{{url('store/transaction/intra-store/indent-approval')}}" target="blank">
+                <?php }else{?>
+                <a href="#">
+                <?php }?>
+                    <div class="card bg-success" style="background-color:#a979d1;">
+                        <div class="card-body">
+                            <div class="col">
+                                <h4 class="fw-bold mb-0" style="color:#fff">{{number_format($storeIndent)}}.00</h4>
+                                <span class="fw-bold mb-0 col-white" style="font-size:12px;"> Store Indent</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-2 col-xs-6 col-sm-4">
+                <?php if (in_array("admin/transaction/approval/refund-approval", $userPermission)){?>
+                <a href="{{url('admin/transaction/approval/refund-approval')}}" target="blank">
+                <?php }else{?>
+                <a href="#">
+                <?php }?>
+                    <div class="card bg-success" style="background-color:#a979d1;">
+                        <div class="card-body">
+                            <div class="col">
+                                <h4 class="fw-bold mb-0" style="color:#fff">{{number_format($opdRefund)}}.00</h4>
+                                <span class="fw-bold mb-0 col-white" style="font-size:12px;"> OPD Refund</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-2 col-xs-6 col-sm-4">
+                <?php if (in_array("admin/transaction/cancellation/hospital-payment-cancellation", $userPermission)){?>
+                <a href="{{url('admin/transaction/cancellation/hospital-payment-cancellation')}}" target="blank">
+                <?php }else{?>
+                <a href="#">
+                <?php }?>
+                    <div class="card bg-success" style="background-color:#a979d1;">
+                        <div class="card-body">
+                            <div class="col">
+                                <h4 class="fw-bold mb-0" style="color:#fff">{{number_format($ipdReceiptCancellation)}}.00</h4>
+                                <span class="fw-bold mb-0 col-white" style="font-size:12px;"> IPD Receipt</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+        </div>
+        <?php } ?>
+        <?php 
+            if($type=='nursingCare'){
+        ?>
+        <div class="row">
+            <div class="col-md-12">
+                <div class="row">
+                    <div class="col-sm-12">
+                        <div class="panel">
+                            <header><strong>Nursing Care Dashboard</strong>  </header>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <p><strong>Nursing Care Current Day</strong></p>
+        <div class="row">
+            <div class="col-md-2 col-xs-6 col-sm-4">
+                <a href="#">
+                    <div class="card bg-blue" style="background-color:#a979d1;">
+                        <div class="card-body">
+                            <div class="col">
+                                <h4 class="fw-bold mb-0" style="color:#fff">{{number_format($page_data['nursing']['last_24_hours'])}}.00</h4>
+                                <span class="fw-bold mb-0 col-white" style="font-size:12px;" > Total Request</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            
+            <div class="col-md-2 col-xs-6 col-sm-4">
+                <a href="#">
+                    <div class="card bg-blue" style="background-color:#a979d1;">
+                        <div class="card-body">
+                            <div class="col">
+                                <h4 class="fw-bold mb-0" style="color:#fff">{{number_format($page_data['nursing']['last_1_hour'])}}.00</h4>
+                                <span class="fw-bold mb-0 col-white" style="font-size:12px;" > Last One Hour</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+
+            <div class="col-md-2 col-xs-6 col-sm-4">
+                <a href="#">
+                    <div class="card bg-blue" style="background-color:#a979d1;">
+                        <div class="card-body">
+                            <div class="col">
+                                <h4 class="fw-bold mb-0" style="color:#fff">{{number_format($page_data['nursing']['last_2_hours'])}}.00</h4>
+                                <span class="fw-bold mb-0 col-white" style="font-size:12px;" > Last Two Hours</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+
+            <div class="col-md-2 col-xs-6 col-sm-4">
+                <a href="#">
+                    <div class="card bg-blue" style="background-color:#a979d1;">
+                        <div class="card-body">
+                            <div class="col">
+                                <h4 class="fw-bold mb-0" style="color:#fff">{{number_format($page_data['nursing']['last_4_hours'])}}.00</h4>
+                                <span class="fw-bold mb-0 col-white" style="font-size:12px;" > Last Four Hour</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+
+            <div class="col-md-2 col-xs-6 col-sm-4">
+                <a href="#">
+                    <div class="card bg-blue" style="background-color:#a979d1;">
+                        <div class="card-body">
+                            <div class="col">
+                                <h4 class="fw-bold mb-0" style="color:#fff">{{number_format($page_data['nursing']['last_8_hours'])}}.00</h4>
+                                <span class="fw-bold mb-0 col-white" style="font-size:12px;" > Last Eight Hour</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+
+            <div class="col-md-2 col-xs-6 col-sm-4">
+                <a href="#">
+                    <div class="card bg-blue" style="background-color:#a979d1;">
+                        <div class="card-body">
+                            <div class="col">
+                                <h4 class="fw-bold mb-0" style="color:#fff">{{number_format($page_data['nursing']['last_12_hours'])}}.00</h4>
+                                <span class="fw-bold mb-0 col-white" style="font-size:12px;" > Last Twelve Hour</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+
+            <div class="col-md-2 col-xs-6 col-sm-4">
+                <a href="#">
+                    <div class="card bg-blue" style="background-color:#a979d1;">
+                        <div class="card-body">
+                            <div class="col">
+                                <h4 class="fw-bold mb-0" style="color:#fff">{{number_format($page_data['nursing']['last_24_hours'])}}.00</h4>
+                                <span class="fw-bold mb-0 col-white" style="font-size:12px;" > Last Twenty Four Hour</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            
+        </div>
+        <?php } ?>
+        <?php 
+            if($type=='PharmacyIssue'){
+        ?>
+        <div class="row">
+            <div class="col-md-12">
+                <div class="row">
+                    <div class="col-sm-12">
+                        <div class="panel">
+                            <header><strong>Pharmacy Issue Care Dashboard</strong>  </header>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <p><strong>Pharmacy Issue Current Day</strong></p>
+        <div class="row">
+            <div class="col-md-2 col-xs-6 col-sm-4">
+                <a href="#">
+                    <div class="card bg-blue" style="background-color:#a979d1;">
+                        <div class="card-body">
+                            <div class="col">
+                                <h4 class="fw-bold mb-0" style="color:#fff">{{number_format($page_data['nursing']['last_24_hours'])}}.00</h4>
+                                <span class="fw-bold mb-0 col-white" style="font-size:12px;" > Total Request</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            
+            <div class="col-md-2 col-xs-6 col-sm-4">
+                <a href="#">
+                    <div class="card bg-blue" style="background-color:#a979d1;">
+                        <div class="card-body">
+                            <div class="col">
+                                <h4 class="fw-bold mb-0" style="color:#fff">{{number_format($page_data['nursing']['last_1_hour'])}}.00</h4>
+                                <span class="fw-bold mb-0 col-white" style="font-size:12px;" > Last One Hour</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+
+            <div class="col-md-2 col-xs-6 col-sm-4">
+                <a href="#">
+                    <div class="card bg-blue" style="background-color:#a979d1;">
+                        <div class="card-body">
+                            <div class="col">
+                                <h4 class="fw-bold mb-0" style="color:#fff">{{number_format($page_data['nursing']['last_2_hours'])}}.00</h4>
+                                <span class="fw-bold mb-0 col-white" style="font-size:12px;" > Last Two Hours</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+
+            <div class="col-md-2 col-xs-6 col-sm-4">
+                <a href="#">
+                    <div class="card bg-blue" style="background-color:#a979d1;">
+                        <div class="card-body">
+                            <div class="col">
+                                <h4 class="fw-bold mb-0" style="color:#fff">{{number_format($page_data['nursing']['last_4_hours'])}}.00</h4>
+                                <span class="fw-bold mb-0 col-white" style="font-size:12px;" > Last Four Hour</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+
+            <div class="col-md-2 col-xs-6 col-sm-4">
+                <a href="#">
+                    <div class="card bg-blue" style="background-color:#a979d1;">
+                        <div class="card-body">
+                            <div class="col">
+                                <h4 class="fw-bold mb-0" style="color:#fff">{{number_format($page_data['nursing']['last_8_hours'])}}.00</h4>
+                                <span class="fw-bold mb-0 col-white" style="font-size:12px;" > Last Eight Hour</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+
+            <div class="col-md-2 col-xs-6 col-sm-4">
+                <a href="#">
+                    <div class="card bg-blue" style="background-color:#a979d1;">
+                        <div class="card-body">
+                            <div class="col">
+                                <h4 class="fw-bold mb-0" style="color:#fff">{{number_format($page_data['nursing']['last_12_hours'])}}.00</h4>
+                                <span class="fw-bold mb-0 col-white" style="font-size:12px;" > Last Twelve Hour</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+
+            <div class="col-md-2 col-xs-6 col-sm-4">
+                <a href="#">
+                    <div class="card bg-blue" style="background-color:#a979d1;">
+                        <div class="card-body">
+                            <div class="col">
+                                <h4 class="fw-bold mb-0" style="color:#fff">{{number_format($page_data['nursing']['last_24_hours'])}}.00</h4>
+                                <span class="fw-bold mb-0 col-white" style="font-size:12px;" > Last Twenty Four Hour</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            
+        </div>
+        <?php } ?>
+        <?php if($type=='incentive'){ ?>
+        <div class="row">
+            <div class="col-md-12">
+                <div class="row">
+                    <div class="col-sm-12">
+                        <div class="panel">
+                            <header><strong>Incentive Dashboard</strong>  </header>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <p><strong>Incentive Total Summary</strong></p>
+        <div class="row">
+            <div class="col-md-2 col-xs-6 col-sm-4">
+                <a href="#">
+                    <div class="card bg-blue" style="background-color:#a979d1;">
+                        <div class="card-body">
+                            <div class="col">
+                                <h4 class="fw-bold mb-0" style="color:#fff">{{number_format($page_data['incentive'])}}.00</h4>
+                                <span class="fw-bold mb-0 col-white" style="font-size:12px;" > Total Request</span>
                             </div>
                         </div>
                     </div>

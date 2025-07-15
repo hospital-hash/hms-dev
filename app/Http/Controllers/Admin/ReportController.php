@@ -78,17 +78,17 @@ class ReportController extends Controller
             }
             if($post_data['module_type']=='')
             {
-                $ipd_results = $ipd_qry->whereBetween('created_at',[$from_date,$to_date])->orderBy('id','DESC')->get();
-                $opd_results = $opd_qry->whereBetween('created_at',[$from_date,$to_date])->orderBy('id','DESC')->get();
+                $ipd_results = $ipd_qry->where(['cancellation_order_id'=>null])->whereBetween('created_at',[$from_date,$to_date])->orderBy('id','DESC')->get();
+                $opd_results = $opd_qry->where(['cancellation_order_id'=>null])->whereBetween('created_at',[$from_date,$to_date])->orderBy('id','DESC')->get();
                 $results = array_merge(@$ipd_results->toArray(),@$opd_results->toArray());
             }
             if($post_data['module_type']=='OPD')
             {
-                $results = $opd_qry->whereBetween('created_at',[$from_date,$to_date])->orderBy('id','DESC')->get();
+                $results = $opd_qry->where(['cancellation_order_id'=>null])->whereBetween('created_at',[$from_date,$to_date])->orderBy('id','DESC')->get();
             }
             if($post_data['module_type']=='IPD')
             {
-                $results = $ipd_qry->whereBetween('created_at',[$from_date,$to_date])->orderBy('id','DESC')->get();
+                $results = $ipd_qry->where(['cancellation_order_id'=>null])->whereBetween('created_at',[$from_date,$to_date])->orderBy('id','DESC')->get();
             }
             // $query = DB::table('hospital_service_transactions');
             // if($post_data['company_id']!=null)

@@ -576,7 +576,7 @@
     }
     function get_ipd_consultations_selected_row_by_ipid($ipid)
     {
-        return DB::table('ipd_consultations')->select('appointment_number','ip_id','member_code','company_id','sub_ward_id','discharge_bill_no','member_code','department_id','department_name','created_at','updated_at','discharge_type_id','status','patient_full_name','ipd_wallet_balance','doctor_id','update_timestamp','consultation_type')->where('ip_id',$ipid)->first();
+        return DB::table('ipd_consultations')->select('id','appointment_number','ip_id','member_code','company_id','sub_ward_id','discharge_bill_no','member_code','department_id','department_name','created_at','updated_at','discharge_type_id','status','patient_full_name','ipd_wallet_balance','doctor_id','update_timestamp','consultation_type','company_name')->where('ip_id',$ipid)->first();
     }
     function get_opd_consultations_by_id($opid)
     {
@@ -1354,7 +1354,13 @@
     }
     function get_member_selected_rows_by_member_code($member_code)
     {
-        return DB::table('members')->select('id','member_code','first_name','middle_name','last_name','current_salary','incentive_percent','department_id')->where(['member_code'=>$member_code])->first();
+        return DB::table('members as m')
+        ->select('m.id','m.member_code','m.first_name','m.middle_name','m.last_name','m.current_salary','m.incentive_percent','m.department_id',
+        // get member_details table rows
+        'md.personal_incentive_percent'
+        )
+        ->leftJoin('member_details as md','m.id','=','md.member_id')
+        ->where(['m.member_code'=>$member_code])->first();
     }
     function get_opd_consultation_row_by_opid($opid)
     {
@@ -1385,6 +1391,10 @@
     function get_chief_complain_by_id($id)
     {
         return DB::table('chief_complains')->where('id',$id)->first();
+    }
+    function get_opd_package_cart_by_order_id($order_id)
+    {
+        return DB::table('opd_package_carts')->where('order_id',$order_id)->first();
     }
     ###############################################################################
         ################### function for ipd ########################

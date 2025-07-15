@@ -159,7 +159,7 @@ class MasterStoreController extends Controller
                         </thead>
                         <tbody>
             ';
-            $department_stocks = DB::table('store_grn_department_batches')->where(['department_id' =>$department_id])->get();
+            $department_stocks = DB::table('store_grn_department_batches')->where(['department_id' =>$department_id])->where('total_quantity','>',0)->get();
             $i=0;
             if(count($department_stocks)>0){
             foreach($department_stocks as $department_stock){

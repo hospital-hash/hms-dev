@@ -16,8 +16,44 @@
                                 @csrf
                                 <div class="row">
                                     <div class="form-group row">
-                                        @include('search_filters.from_date')
-                                        @include('search_filters.to_date')
+                                        <label class="col-lg-2 col-md-2 control-label">Month</label>
+                                            <div class="col-lg-2 col-md-2">
+                                                <select class="form-control" required name="month" id="incentiveMonth">
+                                                    <option value="">All</option>
+                                                    <?php
+                                                    // Array of months
+                                                    $months = array(
+                                                        'January', 'February', 'March', 'April', 'May', 'June', 
+                                                        'July', 'August', 'September', 'October', 'November', 'December'
+                                                    );
+                                                    
+                                                    // Loop through the months array
+                                                    foreach ($months as $index => $month) {
+                                                        $monthValue = sprintf('%02d', $index + 1);
+                                                        $selected = ($monthValue==$post_data['month']) ? 'selected' : '';
+                                                        echo "<option value='".$monthValue."' $selected>$month</option>";
+                                                    }
+                                                    ?>
+                                                </select>
+                                            </div>
+                                            <label class="col-lg-2 col-md-2 control-label">Years</label>
+                                            <div class="col-lg-2 col-md-2">
+                                                <select class="form-control" required name="year" id="incentiveYear">
+                                                    <option value="">All</option>
+                                                    <?php
+                                                    // Array of months
+                                                    $years = array(
+                                                        '2020', '2021', '2022', '2023', '2024', '2025', 
+                                                        '2026','2027','2028','2029'
+                                                    );
+                                                    // Loop through the months array
+                                                    foreach ($years as $index => $year) {
+                                                        $selected = ($year==$post_data['year']) ? 'selected' : '';
+                                                        echo "<option value='".$year."' $selected>$year</option>";
+                                                    }
+                                                    ?>
+                                                </select>
+                                            </div>
                                         @include('search_filters.doctors_with_input')
                                     </div>
                                     <div class="form-group row">
@@ -41,15 +77,17 @@
                                         <th nowrap> Sr No	 </th>
                                         <th nowrap>Order No	</th>
                                         <th nowrap>Doctor Name </th>
-                                        <th nowrap> Incentive Amt </th>
+                                        <th nowrap> Total Incentive </th>
+                                        <th nowrap> Settle Incentive </th>
                                         <th nowrap> TDS Amt.	</th>
-                                        <th nowrap> Net Incentive Amt </th>
+                                        <th nowrap> Net Incentive Paid Amt </th>
                                         <th nowrap> Payment Mode </th>
                                         <th nowrap> Bank Name </th>
                                         <th nowrap> Check Date </th>
                                         <th nowrap> Check No. </th>
                                         <th nowrap> User </th>
                                         <th nowrap> Create At	</th>
+                                        <th nowrap> Action	</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -59,27 +97,31 @@
                                         {
                                             foreach($results as $result)
                                             {
-                                                $net_incentive_amount = $result->total_commission_amount + $result->total_free_patient_commission_amt;
+                                                $net_incentive_amount = $result->total_commission_amount + $result->settle_incentive_commission_amount;
                                                 $tds_amount_on_net_incentive = ($net_incentive_amount * $result->tds_percent) /100;
                                     ?>
                                     <tr>
                                         <td nowrap>{{$i++}}</td>
                                         <td nowrap>
-                                            <a target="_blank" href="{{url('incentive/transaction/'.$result->uid.'/doctor-incentive-invoice/'.$result->time_stamps)}}">{{$result->receipt_no}}</a>
+                                            {{$result->bill_no}}
                                         </td>
                                         <td nowrap>{{$result->doctor_name}}</td>
-                                        <td nowrap align="right"><strong>{{round($net_incentive_amount)}}.00</strong></td>
+                                        <td nowrap align="right"><strong>{{round($result->total_incentive_commission_amount)}}.00</strong></td>
+                                        <td nowrap align="right"><strong>{{round($result->settle_incentive_commission_amount)}}.00</strong></td>
                                         <td nowrap align="right"><strong>{{round($tds_amount_on_net_incentive)}}.00</strong></td>
-                                        <td nowrap align="right"><strong>{{round($net_incentive_amount - $tds_amount_on_net_incentive)}}.00</strong></td>
+                                        <td nowrap align="right"><strong>{{round($result->settle_incentive_commission_amount - $tds_amount_on_net_incentive)}}.00</strong></td>
                                         <td nowrap >{{$result->payment_mode}}</td>
                                         <td nowrap >{{get_bank_master_by_id($result->bank_id)->name}}</td>
                                         <td nowrap >{{$result->cheque_date}}</td>
                                         <td nowrap >{{$result->check_number}}</td>
-                                        <td nowrap>{{$result->account_user_name}}</td>
-                                        <td nowrap>{{date('Y-m-d h:i:s',$result->account_time_stmp)}}</td>
+                                        <td nowrap>{{$result->payment_by_name}}</td>
+                                        <td nowrap>{{$result->payment_date}}</td>
+                                        <td>
+                                            <a target="_blank"  class="btn btn-xs btn-circle btn-info dropdown-toggle no-margin" href="{{url('account/transaction/'.$result->uid.'/account-incentive-doctor-payment-invoice/'.$result->id)}}">Print</a>
+                                        </td>
                                     </tr>
                                     <?php } ?>
-                                    <tr>
+                                    <!-- <tr>
                                         <td>&nbsp;</td>
                                     </tr>
                                     <tr>
@@ -96,7 +138,7 @@
                                         <td colspan="10"></td>
                                         <td nowrap align="right">Total Incentive Amount</td>
                                         <td nowrap align="right"><strong>{{number_format($net_incentive_amount - $tds_amount_on_net_incentive)}}.00</strong></td>
-                                    </tr>
+                                    </tr> -->
                                     <?php }else{?>
                                     <tr>
                                         <td colspan="13" align="center">No Data Found!</td>

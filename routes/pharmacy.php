@@ -122,9 +122,22 @@ Route::group(['middleware'=>'auth'], function(){
             Route::post('pharmacy-payment-detail/{id}', [SaleController::class, 'pharmacy_payment_detail'])->name('Pharmacy Payment Details');
             ########## route for pharmacy bill collection
             Route::get('ph-bill-collection', [SaleController::class, 'pharmacy_bill_collection'])->name('Pharmacy Bill Collection');
+            Route::post('ph-bill-collection', [SaleController::class, 'pharmacy_bill_collection'])->name('Pharmacy Bill Collection');
             Route::get('delete-ph-bill-collection/{id}', [SaleController::class, 'delete_ph_bill_collection'])->name('Delete Item Pharmacy Bill Collection');
             Route::get('{id}/final-ph-bill-collection/{timestamps}', [SaleController::class, 'final_ph_bill_collection'])->name('Final Pharmacy Bill Collection');
             Route::post('{id}/store-final-bill-collection/{timestamps}', [SaleController::class, 'store_final_ph_bill_collection'])->name('Store Final Pharmacy Bill Collection');
+
+            Route::get('issue-to-patient/{type}', [SaleController::class, 'issue_to_patient'])->name('ph-issue-to-patient/{type}');
+            Route::get('issue-to-patient/{type}/{uuid}', [SaleController::class, 'issue_to_patient'])->name('ph-issue-to-patient/{type}/{uuid}');
+            Route::post('store-issue-to-patient/{type}/{uuid}', [SaleController::class, 'store_issue_to_patient'])->name('store-issue-to-patient/{type}/{uuid}');
+
+            Route::post('/session-store-issue-to-patient', [SaleController::class, 'session_store_issue_to_patient'])->name('/session-store-issue-to-patient');
+            Route::get('/{uuid}/remove-nursing-session-cart-item', [SaleController::class, 'remove_nursing_session_cart_item'])->name('/{uuid}/remove-nursing-session-cart-item');
+            Route::get('/{uuid}/ph-issue-to-nursing-sticker', [SaleController::class, 'ph_issue_to_nursing_sticker'])->name('/{uuid}/ph-issue-to-nursing-sticker');
+
+            Route::get('get-pharmacy-items-by-formula/{cartId}', [SaleController::class, 'get_pharmacy_items_by_formula'])->name('get-pharmacy-items-by-formula/{cartId}');
+
+            Route::get('/get-batches-by-item/{itemId}', [SaleController::class, 'get_batches_by_item'])->name('/get-batches-by-item/{itemId}');
               
 
         });
@@ -285,6 +298,10 @@ Route::group(['middleware'=>'auth'], function(){
         ########## route for category wise valuation
         Route::get('/ph-category-wise-valuation', [IntraStoreReportController::class, 'ph_category_wise_valuation'])->name('/ph-category-wise-valuation');
         Route::post('/ph-category-wise-valuation', [IntraStoreReportController::class, 'ph_category_wise_valuation'])->name('/ph-category-wise-valuation');
+
+        ########## route for category wise valuation
+        Route::get('/ph-intra-store-return', [IntraStoreReportController::class, 'ph_intra_store_return'])->name('/ph-intra-store-return');
+        Route::post('/ph-intra-store-return', [IntraStoreReportController::class, 'ph_intra_store_return'])->name('/ph-intra-store-return');
         ########## route for item wise stock reprot
         Route::get('/item-wise-stock', [IntraStoreReportController::class, 'item_wise_stock'])->name('/item-wise-stock');
         Route::post('/item-wise-stock', [IntraStoreReportController::class, 'item_wise_stock'])->name('/item-wise-stock');
@@ -298,6 +315,10 @@ Route::group(['middleware'=>'auth'], function(){
         ########## route for intra-store-current-stock
         Route::get('/intra-store-current-stock', [IntraStoreReportController::class, 'intra_store_current_stock'])->name('/intra-store-current-stock');
         Route::post('/intra-store-current-stock', [IntraStoreReportController::class, 'intra_store_current_stock'])->name('/intra-store-current-stock');
+
+        ########## route for intra-store-current-live-stock
+        Route::get('/intra-store-back-date-live-stock', [IntraStoreReportController::class, 'intra_store_current_live_stock'])->name('/intra-store-current-live-stock');
+        Route::post('/intra-store-back-date-live-stock', [IntraStoreReportController::class, 'intra_store_current_live_stock'])->name('/intra-store-current-live-stock');
 
         ########## route for intra-store-current-stock
         Route::get('/intra-store-issue-report', [IntraStoreReportController::class, 'intra_store_issue_report'])->name('/intra-store-issue-report');

@@ -20,6 +20,7 @@ Route::group(['middleware' => 'auth'], function () {
     Route::get('/ot/ot-circulatory-user-id-session-data', [OTMasterController::class, 'ot_circulatory_user_id_session_data']);
     Route::get('/ot/ot-technical-user-id-session-data', [OTMasterController::class, 'ot_technical_user_id_session_data']);
     
+    
 
     Route::group(['prefix'=>'ot'],function (){
         Route::group(['prefix'=>'master'],function (){
@@ -46,12 +47,14 @@ Route::group(['middleware' => 'auth'], function () {
         //////////  route for ot request booking
         Route::group(['prefix'=>'transaction'],function (){
             Route::get('/request-ot-booking', [TransactionController::class, 'request_ot_booking'])->name('/request-ot-booking');
+            Route::get('/request-ot-booking/{packageId}', [TransactionController::class, 'request_ot_booking'])->name('/request-ot-booking');
             Route::get('/reset-request-ot-booking', [TransactionController::class, 'reset_request_ot_booking'])->name('/request-ot-booking');
             Route::get('/store-demo-request-surgery', [TransactionController::class, 'store_demo_request_surgery'])->name('/store-demo-request-surgery');
             Route::get('/store-ot-booking-ot-types', [TransactionController::class, 'store_ot_booking_ot_types'])->name('/store-ot-booking-ot-types');
             Route::get('/delete-demo-ot-type', [TransactionController::class, 'delete_demo_ot_type'])->name('/delete-demo-ot-type');
             Route::post('/request-ot-booking', [TransactionController::class, 'request_ot_booking'])->name('/request-ot-booking');
             Route::post('/store-ot-request-booking', [TransactionController::class, 'store_ot_request_booking'])->name('/store-ot-request-booking');
+            Route::post('/store-ot-request-booking/{packageId}', [TransactionController::class, 'store_ot_request_booking'])->name('/store-ot-request-booking');
             Route::get('/{id}/edit-request-ot-booking/{timestamps}', [TransactionController::class, 'update_request_ot_booking'])->name('/edit-request-ot-booking/{timestamps}');
             Route::post('/{id}/update-request-ot-booking/{timestamps}', [TransactionController::class, 'update_request_ot_booking'])->name('/update-request-ot-booking/{timestamps}');
             

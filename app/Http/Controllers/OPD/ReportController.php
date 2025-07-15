@@ -219,8 +219,10 @@ class ReportController extends Master_OPD_Controller
             $to_date = date("Y-m-d H:i:59", strtotime($post_data['to_date'].' '.$post_data['to_hours'].':'.$post_data['to_minutes']));
             // $search_qry = Hospital_transaction::query();
             $search_qry = DB::table('hospital_transactions')
-                          ->select('patients.patient_code as patientUhid','patients.patient_type','hospital_transactions.uhid','hospital_transactions.department_id','hospital_transactions.user_id','hospital_transactions.payment_mode','hospital_transactions.order_mode','hospital_transactions.id as hosTxnID','hospital_transactions.created_at as hosTxnCreatedAt','hospital_transactions.order_type','hospital_transactions.credit','hospital_transactions.debit','hospital_transactions.order_mode','hospital_transactions.ipid_opid','hospital_transactions.payment_mode','hospital_transactions.uhid','hospital_transactions.department_id','hospital_transactions.order_receipt_no','hospital_transactions.order_id','hospital_transactions.user_name','hospital_transactions.remarks as hosTxnRemark','online_payment_type_id','online_card_number','online_bank_id','online_reference_no')
+                          ->select('patients.patient_code as patientUhid','patients.patient_type',
+                          'hospital_transactions.uhid','hospital_transactions.department_id','hospital_transactions.user_id','hospital_transactions.payment_mode','hospital_transactions.order_mode','hospital_transactions.id as hosTxnID','hospital_transactions.created_at as hosTxnCreatedAt','hospital_transactions.order_type','hospital_transactions.credit','hospital_transactions.debit','hospital_transactions.order_mode','hospital_transactions.ipid_opid','hospital_transactions.payment_mode','hospital_transactions.uhid','hospital_transactions.department_id','hospital_transactions.order_receipt_no','hospital_transactions.order_id','hospital_transactions.user_name','hospital_transactions.remarks as hosTxnRemark','online_payment_type_id','online_card_number','online_bank_id','online_reference_no')
                           ->join('patients','hospital_transactions.uhid','=','patients.patient_code');
+                        //   ->join('users','hospital_transactions.user_id','=','users.id');
             if($post_data['department_id']!=null)
             {
                 $search_qry->where(['department_id'=>$post_data['department_id']]);
@@ -237,7 +239,13 @@ class ReportController extends Master_OPD_Controller
             {
                 $search_qry->where(['order_mode'=>$post_data['module_type']]);
             }
-            $results = $search_qry->whereBetween('hospital_transactions.created_at',[$from_date,$to_date])->where(['patients.patient_type'=>'internal'])->whereIn('hospital_transactions.status',[0,1])->orderBy('hospital_transactions.order_receipt_no','ASC')->get();
+            $results = $search_qry->whereBetween('hospital_transactions.created_at',[$from_date,$to_date])
+                                //   ->where(['users.user_type'=>'internal'])
+                                  ->where(['patients.patient_type'=>'internal'])
+                                  ->whereIn('hospital_transactions.status',[0,1])
+                                  ->groupBy('hospital_transactions.id')
+                                  ->orderBy('hospital_transactions.order_receipt_no','ASC')
+                                  ->get();
             // $results = $search_qry->whereBetween('hospital_transactions.created_at',[$from_date,$to_date])->orderBy('hosTxnID','DESC')->get();
             return view('opd/daily_collection_report',['results'=>$results,'page_data'=>$page_data,'post_data'=>$post_data]);
         }

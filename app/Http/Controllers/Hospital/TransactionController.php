@@ -27,13 +27,13 @@ class TransactionController extends Controller
     {
         $page_data = get_current_page_data();
         $query = DB::table('hospital_tokens as ht');
-        if($type=='DiagnosticService')
+        if($type=='DiagnosticService' || $type=='DiagnosticPackage')
         {
             $query = $query->select('ht.id as ht_id','ht.uid as ht_uuid','token_no','ht.uhid as ht_uhid','ht.ipid_opid as ht_ipid_opid','room_id','ht.status as ht_status','room_id','assign_no','service_head_id');
             $query = $query->join('diagnostic_radiology_reception_carts as drcc','ht.cart_order_id','=','drcc.service_order_id');
         }
         // $page_data['results'] = $query->where(['ht.token_for'=>$type])->whereIn('ht.status',[0,1,2])->whereBetween('ht.created_at',[$this->current_from_date,$this->current_to_date])->get();
-        $page_data['results'] = $query->where(['ht.token_for'=>$type])->where('ht.created_at','>','2024-06-25 00:00:00')->whereIn('ht.status',[0,1,2])->get();
+        $page_data['results'] = $query->whereIn('ht.token_for',['DiagnosticService','DiagnosticPackage'])->where('ht.created_at','>','2024-06-25 00:00:00')->whereIn('ht.status',[0,1,2])->get();
         return view('hospital/transaction/manage_hospital_token',['type'=>$type,'page_data'=>$page_data]);
     }
     function manage_hospital_token_assign_appt(Request $request,$type)
@@ -121,8 +121,8 @@ class TransactionController extends Controller
     function manage_hospital_patient_token_appointments(Request $request,$type)
     {
         $page_data = get_current_page_data();
-        $page_data['results'] = Hospital_token::where(['token_for'=>$type,'status'=>2])->whereBetween('created_at',[$this->current_from_date,$this->current_to_date])->orderBy('assign_no')->get();
-        $page_data['pending_results'] = Hospital_token::where(['token_for'=>$type,'status'=>1])->whereBetween('created_at',[$this->current_from_date,$this->current_to_date])->orderBy('assign_no')->get();
+        $page_data['results'] = Hospital_token::where(['status'=>2])->whereIn('token_for',['DiagnosticService','DiagnosticPackage'])->whereBetween('created_at',[$this->current_from_date,$this->current_to_date])->orderBy('assign_no')->get();
+        $page_data['pending_results'] = Hospital_token::where(['status'=>1])->whereIn('token_for',['DiagnosticService','DiagnosticPackage'])->whereBetween('created_at',[$this->current_from_date,$this->current_to_date])->orderBy('assign_no')->get();
         return view('hospital/transaction/manage_hospital_patient_token_appointments',['type'=>$type,'page_data'=>$page_data]);
     }
 

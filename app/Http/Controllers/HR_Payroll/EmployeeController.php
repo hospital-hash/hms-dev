@@ -21,7 +21,7 @@ use App\Models\{
 };
 
 use DB;
-
+error_reporting(0);
 class EmployeeController extends Controller
 {
     function department_master(Request $request)
@@ -800,6 +800,8 @@ class EmployeeController extends Controller
             $db->opd = @$post_data['opd'];
             $db->admitted_doctor = @$post_data['admitted_doctor'];
             $db->operative = @$post_data['operative'];
+            $db->current_salary = $post_data['current_salary'];
+            $db->incentive_percent = $post_data['incentive_percent'];
             $db->profile_photo = $profile_photo_name;
             $db->member_signature = $member_signature_name;
             $db->timestamp = time();
@@ -830,6 +832,13 @@ class EmployeeController extends Controller
             $details_db->last_designation = $post_data['last_designation'];
             $details_db->last_salary = $post_data['last_salary'];
             $details_db->basic_salary = $post_data['basic_salary'];
+            $details_db->current_salary = $post_data['current_salary'];
+            $details_db->incentive_percent = $post_data['incentive_percent'];
+            $details_db->opd_incentive_percent = $post_data['opd_incentive_percent'];
+            $details_db->ot_hospital_incentive_percent = $post_data['ot_hospital_incentive_percent'];
+            $details_db->ot_pharmacy_incentive_percent = $post_data['ot_pharmacy_incentive_percent'];
+            $details_db->personal_incentive_percent = $post_data['personal_incentive_percent'];
+            $details_db->inter_department_incentive_percent = $post_data['inter_department_incentive_percent'];
             $details_db->pf_no = $post_data['pf_no'];
             $details_db->last_qualification = $post_data['last_qualification'];
             $details_db->pan_no = $post_data['pan_no'];
@@ -908,6 +917,8 @@ class EmployeeController extends Controller
             $db['opd'] = @$post_data['opd'];
             $db['admitted_doctor'] = @$post_data['admitted_doctor'];
             $db['operative'] = @$post_data['operative'];
+            $db['current_salary'] = $post_data['current_salary'];
+            $db['incentive_percent'] = $post_data['incentive_percent'];
             $db['profile_photo'] = $profile_photo_name;
             $db['member_signature'] = $member_signature_name;
             Member::where('id',$id)->update($db);
@@ -938,6 +949,13 @@ class EmployeeController extends Controller
                 $details_db['last_designation'] = $post_data['last_designation'];
                 $details_db['last_salary'] = $post_data['last_salary'];
                 $details_db['basic_salary'] = $post_data['basic_salary'];
+                $details_db['current_salary'] = $post_data['current_salary'];
+                $details_db['incentive_percent'] = $post_data['incentive_percent'];
+                $details_db['opd_incentive_percent'] = $post_data['opd_incentive_percent'];
+                $details_db['ot_hospital_incentive_percent'] = $post_data['ot_hospital_incentive_percent'];
+                $details_db['ot_pharmacy_incentive_percent'] = $post_data['ot_pharmacy_incentive_percent'];
+                $details_db['personal_incentive_percent'] = $post_data['personal_incentive_percent'];
+                $details_db['inter_department_incentive_percent'] = $post_data['inter_department_incentive_percent'];
                 $details_db['pf_no'] = $post_data['pf_no'];
                 $details_db['last_qualification'] = $post_data['last_qualification'];
                 $details_db['pan_no'] = $post_data['pan_no'];

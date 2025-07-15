@@ -25,15 +25,24 @@ Route::group(['middleware' => 'auth'], function () {
             Route::get('/{type}-counter-verify', [TransactonController::class, 'counter_verify'])->name('{Type} Counter Verify');   
             Route::get('/{type}/{id}/counter-verify/{timestmp}', [TransactonController::class, 'counter_verify']);   
             Route::post('/store-{type}/{id}/counter-verify/{timestmp}', [TransactonController::class, 'store_counter_verify']);   
+            Route::get('{uid}/account-incentive-voucher', [TransactonController::class, 'account_incentive_voucher'])->name('Account Incentive Voucher'); 
             Route::get('{uid}/account-incentive-voucher/{time_stamp}', [TransactonController::class, 'account_incentive_voucher'])->name('Account Incentive Voucher'); 
 
 
             Route::get('/payment-cancellation', [TransactonController::class, 'payment_cancellation'])->name('Payment Cancellation');   
             Route::post('/payment-cancellation', [TransactonController::class, 'payment_cancellation'])->name('Payment Cancellation');  
             
+            Route::get('/incentive-payments', [TransactonController::class, 'incentive_payments'])->name('incentive-payment'); 
+            Route::get('{uid}/incentive-payment/{time_stamps}', [TransactonController::class, 'incentive_payments'])->name('incentive-payment');  
+            Route::post('{uid}/store-incentive-payment/{time_stamp}', [TransactonController::class, 'store_incentive_payment'])->name('incentive-payment'); 
+
+            Route::get('/get-orders-by-doctor-id', [TransactonController::class, 'get_orders_by_doctor_id'])->name('/get-orders-by-doctor-id');  
+
             Route::get('/incentive-doctor-payment', [TransactonController::class, 'incentive_doctor_payment'])->name('incentive-doctor-payment'); 
             Route::get('{uid}/incentive-doctor-payment/{time_stamps}', [TransactonController::class, 'incentive_doctor_payment'])->name('incentive-doctor-payment');  
             Route::post('{uid}/store-incentive-doctor-payment/{time_stamp}', [TransactonController::class, 'store_incentive_doctor_payment'])->name('incentive-doctor-payment'); 
+
+            Route::get('{uid}/account-incentive-doctor-payment-invoice/{id}', [TransactonController::class, 'account_incentive_doctor_payment_invoice'])->name('account-incentive-doctor-payment-invoice'); 
 
         }); 
         Route::group(['prefix'=>'reports'],function (){

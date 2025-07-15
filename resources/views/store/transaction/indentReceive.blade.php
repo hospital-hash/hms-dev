@@ -101,6 +101,7 @@
                                             <tr class="theade_tr_style" style="font-size: 12px;">
                                                 <th nowrap> Sr No	 </th>
                                                 <th nowrap> Item</th>
+                                                <th nowrap> Batch No</th>
                                                 <th nowrap> Receive Qty	</th>
                                             </tr>
                                         </thead>
@@ -110,8 +111,8 @@
                                             <tr>
                                                 <td>{{$i++}}</td>
                                                 <td>{{$indent_cart->item_name}}</td>
-                                                <td>{{$indent_cart->issue_quantity}}</td>
-                                                
+                                                <td>{{$indent_cart->batch_no}}</td>
+                                                <td>{{($indent_cart->issue_quantity) ? $indent_cart->issue_quantity : 0}}</td>                                                
                                             </tr>
                                             @endforeach
                                         </tbody>

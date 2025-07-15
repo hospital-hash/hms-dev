@@ -1061,7 +1061,7 @@ class IntraStore extends MasterStoreController
                     $dbIRC->save();
                     ###########  start store department transactions  ##########
                     ########### check department batch item exist or not
-                    $batch = $this->get_grn_batch_row_by_item_id_and_code($indent_cart->item_id,$indent_cart->item_code,$indent_cart->batch_no);
+                    $batch = $this->get_grn_batch_row_by_item_id_and_code_and_batch($indent_cart->item_id,$indent_cart->item_code,$indent_cart->batch_no);
                     $department_batch = $this->get_grn_department_batch_row_by_item_id_code_department_id($indent_cart->item_id,$indent_cart->item_code,$indent_cart->batch_no,$page_data['indent']->intra_store_id);
                     $total_dep_quantity = $department_batch->total_quantity + $indent_cart->issue_quantity;
                     if($department_batch==true)

@@ -167,7 +167,7 @@
                                                 {
                                                     $total_amt += $result['ipd_service_charge'];
                                                 }
-                                                @$total_qty += $result['qunatity'];
+                                                @$total_qty += (int) $result['qunatity'];
                                                 $service_by_id = DB::table('service_masters')->select('id','service_name')->where(['id'=>$result['service_master_id']])->first();
 
                                                 $service_by_code = DB::table('service_masters')->select('sm_code','service_name')->where(['sm_code'=>$result['service_master_id']])->first();

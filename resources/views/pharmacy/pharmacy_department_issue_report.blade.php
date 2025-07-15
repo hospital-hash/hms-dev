@@ -15,6 +15,10 @@
                     <div class="card-body ">
                         <div class="card-body " id="bar-parent5">
                             <form method="post" action="{{url($page_data['search_url'])}}" id="save_grn_purchase_cart">
+                            //<form method="post" action="{{ strval(url($page_data['search_url'])) }}" id="save_grn_purchase_cart">
+                            // <form method="post" action="{{ isset($page_data['search_url']) ? url($page_data['search_url']) : '' }}" id="save_grn_purchase_cart">
+
+
                                 @csrf
                                 <div class="row">
                                     <div class="form-group row">
@@ -93,11 +97,11 @@
                                         <td nowrap>{{$result->batch_no}}</td>
                                         <td nowrap><span style="float:right;">{{$result->item_unit}}</span></td>
                                         <td nowrap>{{$result->exp_date}}</td>
-                                        <td nowrap><span style="float:right;">{{number_format($result->mrp,2)}}</span></td>
-                                        <td nowrap><span style="float:right;">{{number_format($loose_mrp,2)}}</span></td>
-                                        <td nowrap><span style="float:right;">{{number_format($result->ptr,2)}}</span></td>
-                                        <td nowrap><span style="float:right;">{{number_format($loose_ptr,2)}}</span></td>
-                                        <td nowrap><span style="float:right;">{{number_format($result->loose,2)}}</span></td>
+                                        <td nowrap><span style="float:right;">{{number_format((float) $result->mrp,2)}}</span></td>
+                                        <td nowrap><span style="float:right;">{{number_format((float) $loose_mrp,2)}}</span></td>
+                                        <td nowrap><span style="float:right;">{{number_format((float) $result->ptr,2)}}</span></td>
+                                        <td nowrap><span style="float:right;">{{number_format((float) $loose_ptr,2)}}</span></td>
+                                        <td nowrap><span style="float:right;">{{number_format((float) $result->loose,2)}}</span></td>
                                         <td nowrap>{{$issue->type}}</td>
                                         <td nowrap>{{$result->created_by_name}}</td>
                                         <td nowrap>{{$result->created_at}}</td>
@@ -106,11 +110,11 @@
                                     <tr>
                                         <td colspan="5"></td>
                                         <td><strong>Total</storng></td>
-                                        <td><strong>{{number_format($total_mrp,2)}}</storng></td>
-                                        <td><strong>{{number_format($total_loose_mtr,2)}}</storng></td>
-                                        <td><strong>{{number_format($total_ptr,2)}}</storng></td>
-                                        <td><strong>{{number_format($total_loose_ptr,2)}}</storng></td>
-                                        <td><strong>{{number_format($total_qty,2)}}</storng></td>
+                                        <td><strong>{{number_format((float) $total_mrp,2)}}</storng></td>
+                                        <td><strong>{{number_format((float) $total_loose_mtr,2)}}</storng></td>
+                                        <td><strong>{{number_format((float) $total_ptr,2)}}</storng></td>
+                                        <td><strong>{{number_format((float) $total_loose_ptr,2)}}</storng></td>
+                                        <td><strong>{{number_format((float) $total_qty,2)}}</storng></td>
                                         <td colspan="3"></td>
 
                                     </tr>

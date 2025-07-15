@@ -24,7 +24,12 @@ use App\Models\OT\{
     OtChargeGrade,
     OtChargeType,
 };
+use App\Models\IPD\{
+    IpdTpaPacakageCart,
+    IPD_Consultation
+};
 use DB;
+use Session;
 error_reporting(0);
 
 class TransactionController extends OTMasterController
@@ -33,7 +38,7 @@ class TransactionController extends OTMasterController
     {
         $this->qr_code_name = time().mt_rand(00,99);
     }
-    function request_ot_booking(Request $request)
+    function request_ot_booking(Request $request,$packageId="")
     {
 
         $page_data = get_current_page_data();
@@ -47,15 +52,25 @@ class TransactionController extends OTMasterController
         $results['genders'] = DB::table('genders')->where('status',1)->get();
         $results['otTypes'] = OtRequestOtBookingOtType::where(['status'=>2])->get();
         $results['surgeryTypes'] = Ot_request_ot_surgery_type::where(['status'=>2])->get();
+        $results['ipdPackages'] = IpdTpaPacakageCart::with('ipdConsultationByIpid')
+                                  ->whereHas('ipdConsultationByIpid', function ($query) {
+                                    $query->where(['patient_type'=>1,'consultation_type'=>Auth()->User()->user_type,'package_status'=>'package'])
+                                          ->where('status', '!=', 3);
+                                  })
+                                  ->where(['status'=>1])
+                                  ->limit(200)->get();
+        // dd($results['ipdPackages']);
         if($post_data = $request->post())
         {
+            dd();
             $from_date = date("Y-m-d 00:00:00", strtotime($post_data['from_date']));
             $to_date = date("Y-m-d 23:59:59", strtotime($post_data['to_date']));
             $results['ot_req_booking'] = Ot_request_ot_booking::whereBetween('created_at',[$from_date,$to_date])->where(['status'=>1])->orderBy('id','DESC')->get();
         }
         else
         {
-            $results['ot_req_booking'] = Ot_request_ot_booking::where(['status'=>1])->get();
+            $results['ipdPackage'] = IpdTpaPacakageCart::with('ipdConsultationByIpid')->where(['status'=>1,'id'=>$packageId])->first();
+            $results['ot_req_booking'] = Ot_request_ot_booking::where(['booking_type'=>0,'status'=>1])->get();
         }
         
         return view('ot/request_ot_booking',['results'=>$results,'page_data'=>$page_data,'post_data'=>$post_data]);
@@ -122,21 +137,60 @@ class TransactionController extends OTMasterController
         OtRequestOtBookingOtType::where(['id'=>$postData['demo_id']])->delete();
         echo "Item Deleted Successfully";
     }
-    function store_ot_request_booking(Request $request)
+    function store_ot_request_booking(Request $request,$packageId="")
     {
         if($post_data = $request->post())
         {
-            $request->validate([
-                'patient_type'  => 'required',
-                'ipid_opid'  => 'required',
-                'date_of_operation'  => 'required',
-                'type_of_surgery'  => 'required',
-                'surgery'  => 'required',
-                'service_head_id'  => 'required',
-                'service_master_id'  => 'required',
-                'surgon_doctor_code'  => 'required',
-                'booking_type'  => 'required',
-            ]);
+            if($packageId)
+            {
+                $ipdPackage = IpdTpaPacakageCart::with('ipdConsultationByIpid')->where(['status'=>1,'id'=>$packageId])->first();
+                if(!$ipdPackage)
+                {
+                    
+                    return redirect()->back()->with('error','Invalid Package.');
+                }
+                else
+                {
+                    IpdTpaPacakageCart::with('ipdConsultationByIpid')->where(['status'=>1,'id'=>$packageId])->update(['status'=>3]);
+                }
+                $code = "PACKAGE";
+                $patientType = 'ipd';
+                $request->validate([
+                    'ipid_opid'  => 'required',
+                    'date_of_operation'  => 'required',
+                    'type_of_surgery'  => 'required',
+                    'surgery'  => 'required',
+                    'surgon_doctor_code'  => 'required',
+                    'booking_type'  => 'required',
+                ]);
+            }
+            else
+            {
+                $code = "OT";
+                $patientType = $post_data['patient_type'];
+                $request->validate([
+                    'patient_type'  => 'required',
+                    'ipid_opid'  => 'required',
+                    'date_of_operation'  => 'required',
+                    'type_of_surgery'  => 'required',
+                    'surgery'  => 'required',
+                    'service_head_id'  => 'required',
+                    'service_master_id'  => 'required',
+                    'surgon_doctor_code'  => 'required',
+                    'booking_type'  => 'required',
+                ]);
+                $checkIpdPackage = IPD_Consultation::with('tpaPackageCarts')
+                            ->whereHas('tpaPackageCarts', function ($query) {
+                                $query->where('status', '=', 1);
+                            })
+                            ->where(['ip_id'=>$data['opid_ipid']])->first();
+                if($checkIpdPackage)
+                {
+                    
+                    return redirect()->back()->with('error','Invalid Ipid Package Already Booked.');
+                }
+            }   
+        
             $service_master = get_service_master($post_data['service_master_id']);
             if($service_master==true)
             {
@@ -146,7 +200,7 @@ class TransactionController extends OTMasterController
             {
                 $service_master_code = $post_data['service_master_id'];
             }
-            $result_row = get_opd_consultations_ipd_consultation_by_id_by_type($post_data['ipid_opid'], $post_data['patient_type']);
+            $result_row = get_opd_consultations_ipd_consultation_by_id_by_type($post_data['ipid_opid'], $patientType);
             if($result_row==true)
             {
                 $service_master_id = get_service_master_code($service_master_code)->id;
@@ -161,9 +215,10 @@ class TransactionController extends OTMasterController
                 $technical_user_id = ($post_data['technical_user_id']) ? implode(', ', $post_data['technical_user_id']) : '';
 
                 $ins = new Ot_request_ot_booking;
-                $ins->schedule_no = get_today_order_id('OT','ot_request_ot_bookings');
-                $ins->patient_type = $post_data['patient_type'];
+                $ins->schedule_no = get_today_order_id($code,'ot_request_ot_bookings');
+                $ins->patient_type = $patientType;
                 $ins->schedule_date = $post_data['effective_date'];
+                $ins->ipd_tpa_pacakage_cart_id = $packageId;
                 $ins->uhid = $post_data['uhid'];
                 $ins->ipid_opid = $post_data['ipid_opid'];
                 $ins->doa = $result_row['doa'];
@@ -185,6 +240,7 @@ class TransactionController extends OTMasterController
                 $ins->balance = '';
                 $ins->date_of_operation = $post_data['date_of_operation'];
                 $ins->ot_type = $post_data['ot_type_id'];
+                $ins->pac_type = $post_data['pac_type'];
                 $ins->ot_type_name = get_ot_masters_by_id($post_data['ot_type_id'])->name;
                 $ins->type_of_surgery = $post_data['type_of_surgery'];
                 $ins->surgery = $post_data['surgery'];
@@ -192,7 +248,7 @@ class TransactionController extends OTMasterController
                 $ins->service_head_name = get_service_head($post_data['service_head_id'])->name;
                 $ins->service_master_code = $service_master_code;
                 $ins->service_master_name = get_service_master_code($service_master_code)->service_name;
-                $ins->soc_service_charge = @$soc_service_charge->soc_charge;
+                $ins->soc_service_charge = (@$soc_service_charge->soc_charge) ? $soc_service_charge->soc_charge : $ipdPackage->package_price;
                 $ins->surgon_doctor_code = $post_data['surgon_doctor_code'];
                 $ins->anesthesia =$anesthesia;
                 $ins->anesthetist_doctor_code = $anesthesist_doctor_code;
@@ -214,7 +270,8 @@ class TransactionController extends OTMasterController
                 $request->session()->forget(['anesthesia_data','anesthesist_doctor_code_data','equipment_id_data','asistant_surgeon_doctor_code_data','surub_nurse_user_id_data','circulatory_user_id_data','technical_user_id_data']);
                 ########### udpate ot request booking id in OtRequestOtBookingOtType table 
                 OtRequestOtBookingOtType::where(['status'=>2])->update(['ot_request_booking_id'=>$ins->id,'status'=>1]);
-                return redirect()->back()->with('success','Data Inserted successfully.');
+                
+                return redirect('ot/transaction/request-ot-booking')->with('success','Data Inserted successfully.');
             }
             else
             {
@@ -235,8 +292,129 @@ class TransactionController extends OTMasterController
         $results['genders'] = DB::table('genders')->where('status',1)->get();
         $results['otTypes'] = OtRequestOtBookingOtType::orWhere(['ot_request_booking_id'=>$id,'status'=>2])->get();
         $results['surgeryTypes'] = Ot_request_ot_surgery_type::where(['status'=>2])->get();
-        $results['ot_req_booking'] = Ot_request_ot_booking::where(['status'=>1])->get();
+        $results['ot_req_booking'] = Ot_request_ot_booking::where(['booking_type'=>0,'status'=>1])->get();
         $results['rows'] = Ot_request_ot_booking::where(['id'=>$id, 'time_stamp'=>$timestamps])->first();
+        // store anesthesia data into session
+        if (!$request->session()->has('anesthesia_data')) 
+        {
+            if($results['rows']->anesthesia)
+            {
+                $anesthesia = explode(', ', $results['rows']->anesthesia);
+                $anesthesia_data = [];
+                foreach ($anesthesia as $anesthesia_item) {
+                    array_push($anesthesia_data, [
+                        'anesthesia' => $anesthesia_item,
+                    ]);
+                }
+                $request->session()->put('anesthesia_data', $anesthesia_data);
+                session()->save(); // Make sure session is saved
+            }
+        }
+        
+        // // store anesthetist_doctor_code data into session
+        if (!$request->session()->has('anesthesist_doctor_code_data')) 
+        {
+            if($results['rows']->anesthetist_doctor_code)
+            {
+                $anesthetist_doctor_code = explode(', ', $results['rows']->anesthetist_doctor_code);
+                $anesthesist_doctor_code_data = array();
+                foreach ($anesthetist_doctor_code as $anesthetist_doctor_code_item) {
+                    array_push($anesthesist_doctor_code_data, [
+                        'anesthesist_doctor_code' => $anesthetist_doctor_code_item,
+                    ]);
+                }
+                $request->session()->put('anesthesist_doctor_code_data', $anesthesist_doctor_code_data);
+                session()->save(); // Make sure session is saved
+            }
+        }
+        // store equipment_id data into session
+        if (!$request->session()->has('equipment_id_data')) 
+        {
+            if($results['rows']->equipment_id)
+            {
+                $equipment_ids = explode(', ', $results['rows']->equipment_id);
+                $equipment_id_data = array();
+                foreach ($equipment_ids as $equipment_id) {
+                    
+                    array_push($equipment_id_data, [
+                        'equipment_id' => $equipment_id,
+                    ]);
+                    
+                }
+                $request->session()->put('equipment_id_data', $equipment_id_data);
+                session()->save(); // Make sure session is saved
+            }
+        }
+        
+        // store assistant_surgeon data into session
+        if (!$request->session()->has('asistant_surgeon_doctor_code_data')) 
+        {
+            if($results['rows']->assistant_surgon)
+            {
+                $assistant_surgeons = explode(', ', $results['rows']->assistant_surgon);
+                $asistant_surgeon_doctor_code_data = array();
+                foreach ($assistant_surgeons as $assistant_surgeon) {
+                    array_push($asistant_surgeon_doctor_code_data, [
+                        'asistant_surgeon_doctor_code' => $assistant_surgeon,
+                    ]);
+                }
+                $request->session()->put('asistant_surgeon_doctor_code_data', $asistant_surgeon_doctor_code_data); 
+                session()->save(); // Make sure session is saved
+            }
+        }
+        if (!$request->session()->has('surub_nurse_user_id_data')) 
+        {
+            if($results['rows']->scrub_nurse)
+            {
+                $scrub_nurses = explode(', ', $results['rows']->scrub_nurse);
+                $surub_nurse_user_id_data = array();
+                foreach ($scrub_nurses as $scrub_nurse) {
+                    array_push($surub_nurse_user_id_data, [
+                        'surub_nurse_user_id' => $scrub_nurse,
+                    ]);
+                }
+                $request->session()->put('surub_nurse_user_id_data', $surub_nurse_user_id_data);
+                session()->save(); // Make sure session is saved
+            }
+        }
+        if (!$request->session()->has('circulatory_user_id_data')) 
+        {
+            if($results['rows']->circulatory_nurse)
+            {
+                $circulatory_nurses = explode(', ', $results['rows']->circulatory_nurse);
+                $circulatory_user_id_data = array();
+                foreach ($circulatory_nurses as $circulatory_nurse) {
+                    array_push($circulatory_user_id_data, [
+                        'circulatory_user_id' => $circulatory_nurse,
+                    ]);
+                }
+                $request->session()->put('circulatory_user_id_data', $circulatory_user_id_data);
+                session()->save(); // Make sure session is saved
+            }
+        }
+        if (!$request->session()->has('technical_user_id_data')) 
+        {
+            if($results['rows']->ot_technician)
+            {
+                $ot_technicians = explode(', ', $results['rows']->ot_technician);
+                $technical_user_id_data = array();
+                foreach ($ot_technicians as $ot_technician) {
+                    array_push($technical_user_id_data, [
+                        'technical_user_id' => $ot_technician,
+                    ]);
+                }
+                $request->session()->put('technical_user_id_data', $technical_user_id_data);
+                session()->save(); // Make sure session is saved
+            }
+        }
+        
+        $results['ipdPackages'] = IpdTpaPacakageCart::with('ipdConsultationByIpid')
+                                  ->whereHas('ipdConsultationByIpid', function ($query) {
+                                    $query->where(['patient_type'=>1,'consultation_type'=>Auth()->User()->user_type,'package_status'=>'package'])
+                                          ->where('status', '!=', 3);
+                                  })
+                                  ->where(['status'=>1])
+                                  ->limit(200)->get();
         if($post_data = $request->post())
         {
             $service_master = get_service_master($post_data['service_master_id']);
@@ -265,6 +443,7 @@ class TransactionController extends OTMasterController
 
             $ins['date_of_operation'] = $post_data['date_of_operation'];
             $ins['ot_type'] = $post_data['ot_type_id'];
+            $ins['pac_type'] = $post_data['pac_type'];
             $ins['ot_type_name'] = get_ot_masters_by_id($post_data['ot_type_id'])->name;
             $ins['type_of_surgery'] = $post_data['type_of_surgery'];
             $ins['surgery'] = $post_data['surgery'];
@@ -285,6 +464,7 @@ class TransactionController extends OTMasterController
             $ins['ot_technician'] = $technical_user_id;
             $ins['booking_type'] = ($post_data['booking_type']=='Confirm') ? 1 : 0;
             Ot_request_ot_booking::where(['id'=>$id, 'time_stamp'=>$timestamps])->update($ins);
+            $request->session()->forget(['anesthesia_data','anesthesist_doctor_code_data','equipment_id_data','asistant_surgeon_doctor_code_data','surub_nurse_user_id_data','circulatory_user_id_data','technical_user_id_data']);
             ########### udpate ot request booking id in OtRequestOtBookingOtType table 
             OtRequestOtBookingOtType::where(['status'=>2])->update(['ot_request_booking_id'=>$id,'status'=>1]);
             return redirect('ot/transaction/request-ot-booking')->with('success','Data Update Successfully.');
@@ -320,12 +500,17 @@ class TransactionController extends OTMasterController
         $page_data = get_current_page_data();
         $results = OPD_Consultation::whereIn('status',[0,1])->orderBy('id','DESC')->paginate(15);
         $page_data['postOts'] = [];//Ot_charge_post::get();
-        $results['ot_req_booking'] = Ot_request_ot_booking::where(['status'=>1])->orderBy('id','desc')->get();
+
+        $results['ot_req_booking'] = Ot_request_ot_booking::with('ipdConsultation')
+                                    // ->whereHas('ipdConsultation', function ($query){
+                                    //     $query->where(['consultation_type'=>Auth()->User()->user_type]);
+                                    // })
+                                    ->where(['status'=>1,'booking_type'=>1,'request_booking_type'=>Auth()->User()->user_type])->orderBy('id','desc')->get();
         if($charge_id && $timestamps)
         {
             $results['grades'] = OtChargeGrade::where(['status'=>1])->get();
             $results['types'] = OtChargeType::where(['status'=>1])->get();
-            $results['booking_detail'] = Ot_request_ot_booking::where(['id'=>$charge_id,'time_stamp'=>$timestamps])->first();
+            $results['booking_detail'] = Ot_request_ot_booking::with('ipdTpaPackageCart')->where(['id'=>$charge_id,'time_stamp'=>$timestamps])->first();
             $company = get_company_by_id($results['booking_detail']->company_id);
             if($company->dependent==null ||$company->dependent=='')
             {
@@ -353,10 +538,18 @@ class TransactionController extends OTMasterController
     {
         ##########  check request data is valid or not
         $results['booking_detail'] = Ot_request_ot_booking::where(['id'=>$charge_id,'time_stamp'=>$timestamps, 'status'=>1])->first();
-        $postData = $request->all();
+        $postData = $request->post();
         if($results['booking_detail'])
         {
-            
+            if($postData['updateCharge']==1)
+            {
+                $up['charge_type'] = $postData['ot_type'];
+                $up['charge_grade'] = $postData['ot_grade'];
+                $up['discount_percent'] = $postData['discount_percent'];
+                $up['date_of_operation'] = $postData['date_of_operation'];
+                Ot_request_ot_booking::where(['id'=>$results['booking_detail']->id,'time_stamp'=>$timestamps, 'status'=>1])->update($up);
+                return redirect()->back()->with('success','Data Update Successfully.');
+            }
             $company = get_company_by_id($results['booking_detail']['company_id']);
             if($company->dependent==true)
             {
@@ -396,6 +589,7 @@ class TransactionController extends OTMasterController
             ##########  insert data in ot charge
             $ins = new Ot_charge_post;
             $ins->ot_post_id = $ot_post_id;
+            $ins->ipd_tpa_pacakage_cart_id = $results['booking_detail']->ipd_tpa_pacakage_cart_id;
             $ins->ot_grade = $postData['ot_grade'];
             $ins->ot_type = $postData['ot_type'];
             $ins->schedule_no = $results['booking_detail']->schedule_no;

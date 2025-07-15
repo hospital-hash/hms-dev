@@ -104,9 +104,9 @@ $ipd_transaction = DB::table('ipd_transactions')->select("ipid","uhid","credit_a
             <th align="left"> Item Name	 </th>
             <th align="left"> Batch No </th>
             <th align="left"> Exp </th>
-            <th align="right"> Qty </th>
+            <th align="right"> Loose Qty </th>
             <th align="right"> Net Amt </th>
-            <th align="right"> Date </th>
+            <!-- <th align="right"> Date </th> -->
         </tr>
         <?php 
             $i=1;
@@ -136,7 +136,7 @@ $ipd_transaction = DB::table('ipd_transactions')->select("ipid","uhid","credit_a
             <td align="left">{{$medicine->exp_date}}</td>
             <td align="right"><strong style="float:right;">{{round($medicine->loose_quantity)}}</strong></td>
             <td align="right"><strong style="float:right;">{{number_format($medicine->sale_item_amount,2)}}</strong></td> 
-            <td align="right">{{$issue_to_patient_cart->created_at}}</td>
+            <!-- <td align="right">{{$issue_to_patient_cart->created_at}}</td> -->
         </tr>
         <?php  } ?>
        

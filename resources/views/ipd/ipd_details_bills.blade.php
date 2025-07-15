@@ -112,7 +112,7 @@
                                                 $year = '20'.substr($result->ip_id,9,2);
                                                 $conditionDate = date("Y-m-d", strtotime('31-12-2023'));
                                                 $addmissionDate = substr($result->created_at,0,10);
-                                                if($addmissionDate > $conditionDate){
+                                                if(true){
                                             ?>
                                             <a href="javascript:void(0)" class="btn btn-info m-r-20 print_ipd_discharge_bill">Detail Bill</a>
                                             <?php }else{?>

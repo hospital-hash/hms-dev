@@ -82,7 +82,7 @@
                 <td width="20%"><strong>	</strong><td>
                 <td width="30%"><td>
                 <td width="20%"><strong>Reported On</strong><td>
-                <td width="30%">: {{date('d-m-Y H:i:s',strtotime($rows->created_at))}}<td>
+                <td width="30%">: {{date('d-m-Y H:i:s', strtotime($results[0]->created_at))}} {{-- {{ date('d-m-Y H:i:s', strtotime($rows->created_at)) }} --}}                <td>
             </tr>
         </tbody>
     </table>
@@ -111,11 +111,13 @@
                 $profileCondition = true;
             }
             if($profileCondition) {
+                    
+                $sample_type = get_lab_sample_collection_cart_by_collection_order_id($result->collection_order_id)->sample_type_name;
 
         ?>
         <tr>
             <td>
-                <strong> Profile Name: {{get_service_master_code($result->service_master_code)->service_name}}</strong>
+                <strong> Profile Name: {{get_service_master_code($result->service_master_code)->service_name}} - {{$sample_type}}</strong>
             </td>
         </tr>
         <tr>
@@ -195,6 +197,57 @@
                                                 $maxRange = $lab_value_range_array[1];
                                                 
                                             }
+                                            ###############################################################################
+                                            $x = trim($test->test_result);
+                                            $isOutOfRange = false; // default to false if no range provided
+
+                                            // Only run comparisons if lab_value_range is not empty
+                                            if (!empty($lab_value_range)) {
+                                                $isOutOfRange = true; // assume out of range until proven otherwise
+                                                $ranges = preg_split('/\s*or\s*/i', $lab_value_range);
+
+                                                foreach ($ranges as $range) {
+                                                    $range = trim($range);
+
+                                                    // Case 1: Numeric ranges like 0.6-1.1 or 5 to 10
+                                                    if (preg_match('/^(\d+\.?\d*)\s*(?:-|to)\s*(\d+\.?\d*)$/i', $range, $matches)) {
+                                                        $min = floatval($matches[1]);
+                                                        $max = floatval($matches[2]);
+
+                                                        if (is_numeric($x) && floatval($x) >= $min && floatval($x) <= $max) {
+                                                            $isOutOfRange = false;
+                                                            break;
+                                                        }
+                                                    }
+                                                    // Case 2: Inequality like >5, <=10
+                                                    elseif (preg_match('/^(>=|<=|>|<)\s*(\d+\.?\d*)$/', $range, $matches)) {
+                                                        $operator = $matches[1];
+                                                        $value = floatval($matches[2]);
+
+                                                        if (is_numeric($x)) {
+                                                            $numX = floatval($x);
+                                                            if (
+                                                                ($operator === '>' && $numX > $value) ||
+                                                                ($operator === '>=' && $numX >= $value) ||
+                                                                ($operator === '<' && $numX < $value) ||
+                                                                ($operator === '<=' && $numX <= $value)
+                                                            ) {
+                                                                $isOutOfRange = false;
+                                                                break;
+                                                            }
+                                                        }
+                                                    }
+                                                    // Case 3: String comparisons ONLY for positive/reactive/present
+                                                    elseif (in_array(strtolower($x), ['positive', 'reactive', 'present']) &&
+                                                            strcasecmp($x, $range) === 0) {
+                                                        $isOutOfRange = false;
+                                                        break;
+                                                    }
+                                                }
+                                            }
+                                        
+                                           
+
                                         ?>
                                          <tr>
                                             <td width="30%"> <span style="margin-left:10px">
@@ -202,7 +255,21 @@
                                                 {{get_lab_test_master_by_code($test->test_code)->test_name}}</span>
                                             </td>
                                             <td width="45%">
-                                                <span>   {!! $test->test_result !!}  {{$lab_test->lab_unit_name}} </span>
+                                                <span>
+                                                <!-- <span>   {!! $test->test_result !!}  {{$lab_test->lab_unit_name}} </span> -->
+                                                <?php if(strtolower($test->test_result)=='reactive' || strtolower($test->test_result)=='positive' || strtolower($test->test_result)=='present'){?>
+                                                    <span style=" font-weight: bold;">{!! $test->test_result !!} </span>{{ $lab_test->lab_unit_name }}
+                                                    
+                                                <?php }else{?>
+                                                
+                                                    @if($isOutOfRange)
+                                                        <span style=" font-weight: bold;">{!! $test->test_result !!}</span>
+                                                    @else
+                                                        {!! $test->test_result !!}
+                                                    @endif
+                                                    {{ $lab_test->lab_unit_name }}
+                                                    <?php }?>
+                                                </span>
                                             </td>
                                             <td width="10%">
                                                 <small>  {{$test->test_remarks}} </small>
@@ -225,11 +292,15 @@
         <?php }  }
         if(count($NewtestCodes)>0){
         ?>
-        <tr>
+         <tr>
             <td colspan="4" align="center">
                 <strong>Please Correlate Clinically</strong>
             </td>
         </tr>
+         <td colspan="4" align="center">
+            <strong>***** End of Report *****</strong>
+        </td>
+       
         <?php $testOrder=0;
                 for($testOrder=0; $testOrder<count($NewtestCodes); $testOrder++){
                 $lab_test_master = DB::table('lab_test_masters')->select('test_code','interpretation','test_name')->where(['test_code'=>$NewtestCodes[$testOrder]])->first();

@@ -9,9 +9,15 @@ use App\Models\IPD\{
     IPD_Consultation,
     IpdIcdEntry
 };
+use App\Models\MRD\{
+    NursingCareIpd,
+    NursingCareIpdPharmacy,
+    NursingCareIpdPharmacyCart
+};
 use DB;
 class ReportController extends Controller
 {
+    protected string $baseViewPathTransactionAdmission = 'mrd.reports.admission';
     function icd_code_report(Request $request)
     {
         $page_data = get_current_page_data();
@@ -95,5 +101,112 @@ class ReportController extends Controller
             $results = [];
             return view('mrd/death_report',['results'=>$results,'page_data'=>$page_data]);
         }
+    }
+    function nursing_care(Request $request)
+    {
+        $page_data = get_current_page_data();$results = [];
+        if($post_data = $request->all())
+        {
+            $from_date = date("Y-m-d 00:00:00", strtotime($post_data['from_date']));
+            $to_date = date("Y-m-d 23:59:59", strtotime($post_data['to_date']));
+            // Query from nursing_care_ipds
+            $query1 = DB::table('nursing_care_ipds')
+                ->select('master_id', 'created_at','ipid', DB::raw("'ipd' as source"))
+                ->whereBetween('created_at', [$from_date, $to_date]);
+
+            // Query from nursing_care_ipd_pharmacies
+            $query2 = DB::table('nursing_care_ipd_pharmacies')
+                ->select('master_id', 'created_at','ipid', DB::raw("'pharmacy' as source"))
+                ->whereBetween('created_at', [$from_date, $to_date]);
+
+            // Apply IPID filter if present
+            if (!empty($post_data['ipid'])) {
+                $query1->where('ipid', $post_data['ipid']);
+                $query2->where('ipid', $post_data['ipid']);
+            }
+            
+            $combined = $query1->unionAll($query2);
+            $results = DB::query()
+                ->fromSub($combined, 'combined_table')
+                ->select('master_id','ipid', DB::raw('MIN(created_at) as earliest_entry'), DB::raw('MAX(created_at) as latest_entry'), DB::raw('COUNT(*) as total_entries'))
+                ->groupBy('master_id')
+                ->get();  
+
+        }
+        
+        return view($this->baseViewPathTransactionAdmission.'.'.__FUNCTION__,['results'=>$results,'page_data'=>$page_data,'post_data'=>$post_data]);
+    
+    }
+    function nursing_care_vital(Request $request)
+    {
+        $page_data = get_current_page_data();$results = [];
+        if($post_data = $request->all())
+        {
+            $from_date = date("Y-m-d 00:00:00", strtotime($post_data['from_date']));
+            $to_date = date("Y-m-d 23:59:59", strtotime($post_data['to_date']));
+            $query = NursingCareIpd::with('ipdConsultation');
+           
+            if($post_data['ipid'] != '')
+            {
+                $query->where(['ipid'=>$post_data['ipid']]);
+            }
+            $results = $query->orderBy('id','DESC')->whereBetween('created_at',[$from_date,$to_date])->get();
+        }
+        return view($this->baseViewPathTransactionAdmission.'.'.__FUNCTION__,['results'=>$results,'page_data'=>$page_data,'post_data'=>$post_data]);
+    }
+    function nursing_care_pharmacy(Request $request)
+    {
+        $page_data = get_current_page_data();$results = [];
+        if($post_data = $request->all())
+        {
+            $from_date = date("Y-m-d 00:00:00", strtotime($post_data['from_date']));
+            $to_date = date("Y-m-d 23:59:59", strtotime($post_data['to_date']));
+            $query = NursingCareIpdPharmacyCart::with('ipdConsultation');
+           
+            if($post_data['ipid'] != '')
+            {
+                $query->where(['ipid'=>$post_data['ipid']]);
+            }
+            $results = $query->orderBy('id','DESC')->where(['source'=>'nursing'])->whereBetween('created_at',[$from_date,$to_date])->get();
+        }
+        return view($this->baseViewPathTransactionAdmission.'.'.__FUNCTION__,['results'=>$results,'page_data'=>$page_data,'post_data'=>$post_data]);
+    }
+    function nursing_care_issue_to_patient(Request $request)
+    {
+        $page_data = get_current_page_data();$results = [];
+        if($post_data = $request->all())
+        {
+            $from_date = date("Y-m-d 00:00:00", strtotime($post_data['from_date']));
+            $to_date = date("Y-m-d 23:59:59", strtotime($post_data['to_date']));
+            $query = NursingCareIpdPharmacyCart::with('ipdConsultation');
+           
+            if($post_data['ipid'] != '')
+            {
+                $query->where(['ipid'=>$post_data['ipid']]);
+            }
+            if($post_data['post_status'] != '')
+            {
+                $query->where(['post_status'=>$post_data['post_status']]);
+            }
+            $results = $query->orderBy('id','DESC')->where(['status'=>2])->whereBetween('posted_at',[$from_date,$to_date])->get();
+        }
+        return view($this->baseViewPathTransactionAdmission.'.'.__FUNCTION__,['results'=>$results,'page_data'=>$page_data,'post_data'=>$post_data]);
+    }
+    function ph_issue_to_nursing(Request $request)
+    {
+        $page_data = get_current_page_data();$results = [];
+        if($post_data = $request->all())
+        {
+            $from_date = date("Y-m-d 00:00:00", strtotime($post_data['from_date']));
+            $to_date = date("Y-m-d 23:59:59", strtotime($post_data['to_date']));
+            $query = NursingCareIpdPharmacyCart::with('ipdConsultation');
+           
+            if($post_data['ipid'] != '')
+            {
+                $query->where(['ipid'=>$post_data['ipid']]);
+            }
+            $results = $query->orderBy('id','DESC')->where(['status'=>1])->get();
+        }
+        return view($this->baseViewPathTransactionAdmission.'.'.__FUNCTION__,['results'=>$results,'page_data'=>$page_data,'post_data'=>$post_data]);
     }
 }

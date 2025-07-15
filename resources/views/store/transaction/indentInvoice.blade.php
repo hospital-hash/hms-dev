@@ -21,6 +21,12 @@
             <td width="30%" >: {{$page_data['indent']->intra_store_name}}<td>
         </tr>
         <tr>
+            <td width="20%" >Remarks<td>
+            <td width="30%" >: {{@$page_data['indent']->remarks}}<td>
+            <td width="20%" ><td>
+            <td width="30%" ><td>
+        </tr>
+        <tr>
             
         </tr>
     </tbody>
@@ -32,6 +38,7 @@
                 <th style="border-right:1px solid #000000; border-bottom:1px solid #000000;"> Item </th>
                 <th style="border-right:1px solid #000000; border-bottom:1px solid #000000;"> Batch No </th>
                 <th style="border-right:1px solid #000000; border-bottom:1px solid #000000;"> Serial No </th>
+                <th style="border-right:1px solid #000000; border-bottom:1px solid #000000;"> Unit </th>
                 <th style="border-right:1px solid #000000; border-bottom:1px solid #000000;"> Req. Qty. </th>
                 <th style="border-right:1px solid #000000; border-bottom:1px solid #000000;"> Approve Qty. </th>
                 <th style="border-right:1px solid #000000; border-bottom:1px solid #000000;"> Issue Qty. </th>
@@ -47,7 +54,9 @@
                 <td style="border-right:1px solid #000000; border-bottom:1px solid #000000;">{{++$i}}</td>
                 <td style="border-right:1px solid #000000; border-bottom:1px solid #000000;">{{$item->item_name}}</td>
                 <td style="border-right:1px solid #000000; border-bottom:1px solid #000000;">{{$item->batch_no}}</td>
+                
                 <td style="border-right:1px solid #000000; border-bottom:1px solid #000000;">{{$batch->sr_no}}</td>
+                <td style="border-right:1px solid #000000; border-bottom:1px solid #000000;">{{$batch->item_unit_name}}</td>
                 <td style="border-right:1px solid #000000; border-bottom:1px solid #000000;">{{$item->request_qty}}</td>
                 <td style="border-right:1px solid #000000; border-bottom:1px solid #000000;">{{$item->approve_qty}}</td>
                 <td style="border-right:1px solid #000000; border-bottom:1px solid #000000;">{{$item->issue_quantity}}</td>

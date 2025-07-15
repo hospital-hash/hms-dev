@@ -211,11 +211,16 @@ iframe {
   border-radius: 10px;
   overflow: hidden;
   padding: 37px 55px 37px 55px;
-  background: #9152f8;
+  /* background: #9152f8;
   background: -webkit-linear-gradient(top, #007bff, #5992d0);
   background: -o-linear-gradient(top, #007bff, #5992d0);
   background: -moz-linear-gradient(top, #007bff, #5992d0);
-  background: linear-gradient(top, #007bff, #5992d0);
+  background: linear-gradient(top, #007bff, #5992d0); */
+  background: #007d9e;
+  background: -webkit-linear-gradient(top, #007d9e, #007d9e);
+  background: -o-linear-gradient(top, #007d9e, #007d9e);
+  background: -moz-linear-gradient(top, #007d9e, #007d9e);
+  background: linear-gradient(top, #007d9e, #007d9e);
 }
 
 /*------------------------------------------------------------------

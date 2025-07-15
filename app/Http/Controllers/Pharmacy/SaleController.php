@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Support\Facades\DB;
-
+use App\Http\Controllers\HospitalController;
 
 use App\Models\Pharmacy\{
     PhRequestedSale,
@@ -14,7 +14,9 @@ use App\Models\Pharmacy\{
     Ph_item_type_master,
     Ph_unit_master,
     Ph_company_master,
-    Ph_vendor_master
+    Ph_vendor_master,
+    Ph_intra_store_issue_to_patient_cart,
+    Ph_intra_store_issue_to_patient,
 
 };
 use App\Models\Pharmacy\Ph_grn_purchase_session_cart;
@@ -35,15 +37,35 @@ use App\Models\Pharmacy\Ph_department_wise_stock;
 use App\Models\Admin_discount_permission;
 use App\Models\Admin\AdminManagePharmacySaleCounterStatus;
 use App\Models\User;
+use App\Models\MRD\{
+    NursingCareIpdPharmacy,
+    NursingCareIpdPharmacyCart
+};
+use App\Models\IPD\{
+    IPD_Consultation
+};
 
 
 use Dompdf\Dompdf;
 use PDF;
 use QRCode;
+use Illuminate\Support\Str;
+use Carbon\Carbon;
 
 error_reporting(0);
 class SaleController extends Controller
 {
+    protected string $baseViewPathTransactionSale = 'pharmacy.transaction.sale';
+
+    private $uuid;
+    function __construct()
+    {
+        $this->store_time_stamp = time();
+        $this->uuid = Str::uuid()->toString();
+        $this->mpc = new MasterPharmacyController();
+        $this->timestamp = time();
+        $this->hospital_controller = new HospitalController;
+    }
     function ph_sale(Request $request)
     {
         $page_data = get_current_page_data();
@@ -137,29 +159,36 @@ class SaleController extends Controller
                 }
                 else
                 {
-                    $item_qry = Ph_item_master::where(['id'=>$data['item_id']])->first();
-                    $total_sale_price = $batch->mrp * $pack_qty;
-                    $tax_amt = ($total_sale_price * $item_qry->igst) /100; 
-                    $db = new Ph_sales_session_cart;
-                    $db->session_id = $session_cart_id;
-                    $db->item_name = $batch->item_name;
-                    $db->item_id = $batch->item_id;
-                    $db->item_unit = $batch->unit;
-                    $db->item_category = $batch->category;
-                    $db->batch_no = $batch->batch_no;
-                    $db->batch_id = $batch->id;
-                    $db->exp_date = $batch->expiry_date;
-                    $db->item_mrp = $batch->mrp;
-                    $db->pack_quantity = round($pack_qty,2);
-                    $db->loose_quantity = $data['loose_quantity'];
-                    $db->item_sgst = $item_qry->sgst;
-                    $db->item_cgst = $item_qry->cgst;
-                    $db->sale_tax_amt = round($tax_amt,2);
-                    $db->sale_item_amount = round($total_sale_price,2);
-                    $db->timestamp = time();
-                    $db->status = 0;
-                    $db->save();
-                    $message = "Item Added Successfully.";
+                    if( $data['loose_quantity']==0 || $data['loose_quantity']<0)
+                    {
+                        $message = "Invalid Quantity";
+                    }
+                    else
+                    {
+                        $item_qry = Ph_item_master::where(['id'=>$data['item_id']])->first();
+                        $total_sale_price = $batch->mrp * $pack_qty;
+                        $tax_amt = ($total_sale_price * $item_qry->igst) /100; 
+                        $db = new Ph_sales_session_cart;
+                        $db->session_id = $session_cart_id;
+                        $db->item_name = $batch->item_name;
+                        $db->item_id = $batch->item_id;
+                        $db->item_unit = $batch->unit;
+                        $db->item_category = $batch->category;
+                        $db->batch_no = $batch->batch_no;
+                        $db->batch_id = $batch->id;
+                        $db->exp_date = $batch->expiry_date;
+                        $db->item_mrp = $batch->mrp;
+                        $db->pack_quantity = round($pack_qty,2);
+                        $db->loose_quantity = $data['loose_quantity'];
+                        $db->item_sgst = $item_qry->sgst;
+                        $db->item_cgst = $item_qry->cgst;
+                        $db->sale_tax_amt = round($tax_amt,2);
+                        $db->sale_item_amount = round($total_sale_price,2);
+                        $db->timestamp = time();
+                        $db->status = 0;
+                        $db->save();
+                        $message = "Item Added Successfully.";
+                    }
                 }
             }
             else
@@ -280,22 +309,29 @@ class SaleController extends Controller
         {
             if($postData = $request->post())
             {
-                $db['item_name'] = $postData['sale_item_name'];
-                $db['item_id'] = $postData['item_id'];
-                $db['item_unit'] = $postData['item_unit'];
-                $db['item_category'] = $postData['item_category'];
-                $db['batch_no'] = $postData['batch_no'];
-                $db['batch_id'] = $postData['batch_id'];
-                $db['exp_date'] = $postData['exp_date'];
-                $db['item_mrp'] = $postData['item_mrp'];
-                $db['pack_quantity'] = round($pack_qty,2);
-                $db['loose_quantity'] = $postData['loose_quantity'];
-                $db['item_sgst'] = $postData['item_sgst'];
-                $db['item_cgst'] = $postData['item_cgst'];
-                $db['sale_tax_amt'] = round($postData['sale_tax_amt'],2);
-                $db['sale_item_amount'] = round($postData['sale_item_amount'],2);
-                Ph_sales_session_cart::where(['id'=>$id])->update($db);
-                return redirect('pharmacy/transaction/sale/ph-sale')->with('success',"Item Update successfully.");
+                if( $data['loose_quantity']==0 || $data['loose_quantity']<0)
+                {
+                    $message = "Invalid Quantity";
+                }
+                else
+                {
+                    $db['item_name'] = $postData['sale_item_name'];
+                    $db['item_id'] = $postData['item_id'];
+                    $db['item_unit'] = $postData['item_unit'];
+                    $db['item_category'] = $postData['item_category'];
+                    $db['batch_no'] = $postData['batch_no'];
+                    $db['batch_id'] = $postData['batch_id'];
+                    $db['exp_date'] = $postData['exp_date'];
+                    $db['item_mrp'] = $postData['item_mrp'];
+                    $db['pack_quantity'] = round($pack_qty,2);
+                    $db['loose_quantity'] = $postData['loose_quantity'];
+                    $db['item_sgst'] = $postData['item_sgst'];
+                    $db['item_cgst'] = $postData['item_cgst'];
+                    $db['sale_tax_amt'] = round($postData['sale_tax_amt'],2);
+                    $db['sale_item_amount'] = round($postData['sale_item_amount'],2);
+                    Ph_sales_session_cart::where(['id'=>$id])->update($db);
+                    return redirect('pharmacy/transaction/sale/ph-sale')->with('success',"Item Update successfully.");
+                }
             }
             else
             {
@@ -1774,6 +1810,694 @@ class SaleController extends Controller
         $ph_sale = Ph_sale::where(['receipt_no'=>$result->sale_receipt_no])->first();
         // dd($ph_sale);
         return view('pharmacy/sale_retrurn_print',['result'=>$result,'ph_sale'=>$ph_sale]);
+    }
+
+    function issue_to_patient(Request $request,$type,$uuid='')
+    {
+        $page_data = [];
+        $status = ($type == 'pharmacy') ? ['status' => 0] : ['status' => 1];
+        $results = NursingCareIpdPharmacy::where($status)->orderBy('id', 'DESC')->get();
+        if($uuid)
+        {
+            if($type=='pharmacy')
+            {
+                $page_data['row'] = NursingCareIpdPharmacy::with('ipdConsultation')->where(['uid'=>$uuid,'status'=>0])->orderBy('id','DESC')->first();
+                if(empty($page_data['row']))
+                {
+                    return redirect('pharmacy/transaction/sale/issue-to-patient/'.$type)->with('Invalid Url');
+                }
+                $page_data['pharmacy'] = NursingCareIpdPharmacyCart::with('phItemMaster')->where(['parent_id'=>null,'nursing_care_ipd_ph_id'=>$page_data['row']->id])->get();
+            }
+            else
+            {
+                $page_data['row'] = NursingCareIpdPharmacy::with('ipdConsultation')->where(['uid'=>$uuid,'status'=>1])->orderBy('id','DESC')->first();
+                if(empty($page_data['row']))
+                {
+                    return redirect('pharmacy/transaction/sale/issue-to-patient/'.$type)->with('Invalid Url');
+                }
+                $page_data['mrd'] = NursingCareIpdPharmacyCart::with('phItemMaster')->where(['status'=>1,'nursing_care_ipd_ph_id'=>$page_data['row']->id])->get();
+            }
+            
+            
+        }
+        return view($this->baseViewPathTransactionSale.'.ph_issue_to_patient',['results'=>$results,'page_data'=>$page_data,'uuid'=>$uuid,'type'=>$type]);
+    }
+    public function get_pharmacy_items_by_formula(Request $request, $cartId = '')
+    {
+        // Fetch the generic name from the cart using a join
+        $currentYearMonth = Carbon::now()->format('Y-m');
+        $cart = DB::table('nursing_care_ipd_pharmacy_carts as ncipc')
+            ->select('ncipc.ph_item_master_id','pim.ph_generic_name','ncipc.dosage','days','quantity','ncipc.remarks')
+            ->leftJoin('ph_item_masters as pim', 'ncipc.ph_item_master_id', '=', 'pim.id')
+            ->where('ncipc.id', $cartId)
+            ->first();
+
+        // Handle if not found or generic name is missing
+        if (!$cart || !$cart->ph_generic_name) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No matching cart or generic name found.',
+                'items' => []
+            ]);
+        }
+        // Get item options by matching generic name
+        $results = DB::table('ph_item_masters as pim')
+            ->select('pim.id', 'pim.name')
+            ->where('ph_generic_name', 'like', '%' . $cart->ph_generic_name . '%')
+            ->leftJoin('ph_grn_batches as pgb','pim.id','=','pgb.item_id')
+            ->where('pgb.loose_qty', '>', 0)
+            ->where('pim.id','!=',$cart->ph_item_master_id)
+            ->whereRaw("pgb.expiry_date >= ?", [$currentYearMonth])
+            ->groupBy('pgb.item_id')
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'items' => $results,
+             'data' => [
+            'dosage' => $cart->dosage,
+            'days' => $cart->days,
+            'quantity' => $cart->quantity,
+            'remarks' => $cart->remarks,
+        ]
+        ]);
+    }
+    public function get_batches_by_item(Request $request, $itemId = '')
+    {
+        $batches = DB::table('ph_grn_batches')
+            ->select('id', 'batch_no', 'loose_qty', 'expiry_date')
+            ->where('item_id', $itemId)
+            ->where('loose_qty', '>', 0)
+            ->get()
+            ->filter(function ($batch) {
+                // Filter out expired batches
+                $currentMonth = now()->format('Ym');
+                $expiryMonth = \Carbon\Carbon::parse($batch->expiry_date)->format('Ym');
+                return $expiryMonth > $currentMonth;
+            })
+            ->values(); // Reset collection keys after filter
+
+        return response()->json([
+            'success' => true,
+            'batches' => $batches->map(function ($batch) {
+                return [
+                    'id' => $batch->id,
+                    'batch_no' => $batch->batch_no,
+                    'loose_qty' => $batch->loose_qty
+                ];
+            })
+        ]);
+    }
+
+    public function session_store_issue_to_patient(Request $request)
+    {
+        
+        // print_r($request->post()); die();
+        // Step 1: Fetch the cart row if it exists and is not already confirmed (session_status = 0)
+        $cart = NursingCareIpdPharmacyCart::where([
+            'id' => $request->cart_id,
+            'session_status' => 0
+        ])->first();
+
+        if (!$cart) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Item already added into cart or does not exist.'
+            ]);
+        }
+
+        // Step 2: Fetch the batch
+        $batch = Ph_grn_batches::select('id', 'batch_no', 'loose_qty','item_id','item_name')
+            ->where('id', $request->batch_id)
+            ->first();
+
+        if (!$batch) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Invalid batch selected.'
+            ]);
+        }
+
+        // Step 3: Check if quantity is valid
+        $requestedQty = (int) $request->quantity;
+        $availableQty = (int) $batch->loose_qty;
+
+        if ($requestedQty >= $availableQty) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Invalid quantity: must be less than available stock.'
+            ]);
+        }
+        // check parent id is exist or not
+        $qry = NursingCareIpdPharmacyCart::where([
+                'parent_id' => $request->cart_id,
+            ])->get();
+        if($request->source=='child')
+        {
+            if($cart->session_status==0)
+            {
+                if($qry->isEmpty())
+                {
+                    $ins = new NursingCareIpdPharmacyCart;
+                    $ins->parent_id = $request->cart_id;
+                    $ins->uid = $this->uuid;
+                    $ins->nursing_care_ipd_ph_id = $cart->nursing_care_ipd_ph_id;
+                    $ins->ipd_consultation_id = $cart->ipd_consultation_id;
+                    $ins->ipid = $cart->ipid;
+                    $ins->ph_item_master_id = $batch->item_id;
+                    $ins->ph_item_name = $batch->item_name;
+                    $ins->batch_id = $batch->id;
+                    $ins->batch_no = $batch->batch_no;
+                    $ins->dosage = $cart->dosage;
+                    $ins->days = $cart->days;
+                    $ins->quantity = $cart->quantity;
+                    $ins->issue_quantity = $cart->issue_quantity;
+                    $ins->session_qty = $requestedQty;
+                    $ins->source = 'pharmacy';
+                    $ins->session_status = 1;
+                    $ins->status = 1;
+                    $ins->created_by_id = Auth()->User()->id;
+                    $ins->created_by_name = Auth()->User()->name;
+                    $ins->save();
+                    NursingCareIpdPharmacyCart::where(['id'=>$request->cart_id])->update(['session_qty'=>$requestedQty]);
+                    return response()->json([
+                        'status' => 'success',
+                        'message' => 'Item successfully added into your cart.'
+                    ]);
+
+                }
+                if ($qry[0]->ph_item_master_id == $batch->item_id) 
+                {
+                    $totalSessionQty = $qry->sum('session_qty');
+                    $alreadyApprovedQty = $qry->sum('quantity');
+                    $remainingQty = $alreadyApprovedQty - $totalSessionQty;
+
+                    if ($requestedQty > $remainingQty) 
+                    {
+                        return response()->json([
+                            'status' => 'error',
+                            'message' => "Requested quantity ($requestedQty) exceeds remaining session quantity ($remainingQty)."
+                        ]);
+                    } 
+                    else 
+                    {
+                        $ins = new NursingCareIpdPharmacyCart;
+                        $ins->parent_id = $request->cart_id;
+                        $ins->uid = $this->uuid;
+                        $ins->nursing_care_ipd_ph_id = $cart->nursing_care_ipd_ph_id;
+                        $ins->ipd_consultation_id = $cart->ipd_consultation_id;
+                        $ins->ipid = $cart->ipid;
+                        $ins->ph_item_master_id = $batch->item_id;
+                        $ins->ph_item_name = $batch->item_name;
+                        $ins->batch_id = $batch->id;
+                        $ins->batch_no = $batch->batch_no;
+                        $ins->dosage = $cart->dosage;
+                        $ins->days = $cart->days;
+                        $ins->quantity = $cart->quantity;
+                        $ins->issue_quantity = $cart->issue_quantity;
+                        $ins->session_qty = $requestedQty;
+                        $ins->source = 'pharmacy';
+                        $ins->session_status = 1;
+                        $ins->status = 0;
+                        $ins->created_by_id = Auth()->User()->id;
+                        $ins->created_by_name = Auth()->User()->name;
+                        $ins->save();
+                        NursingCareIpdPharmacyCart::where(['id'=>$request->cart_id])->update(['session_qty'=>$requestedQty]);
+                    }
+                } 
+                else 
+                {
+                    return response()->json([
+                        'status' => 'error',
+                        'message' => 'Invalid Item Id'
+                    ]);
+                }
+            }        
+        }
+        else
+        {
+            if(count($qry)>0)
+            {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'You are Not Allow to Add this item.'
+                ]);
+            }
+            else
+            {
+                // Step 4: Update cart with batch and quantity info
+                $upCart['status'] = 1;
+                $upCart['session_status'] = 1;
+                $upCart['session_qty']    = $requestedQty;
+                $upCart['batch_id']       = $batch->id;
+                $upCart['batch_no']       = $batch->batch_no;
+                NursingCareIpdPharmacyCart::where([
+                    'id' => $request->cart_id,
+                    'session_status' => 0
+                ])->update($upCart);
+            }
+        }        
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Item successfully added into your cart.'
+        ]);
+    }
+    function remove_nursing_session_cart_item($uuid)
+    {
+        $cart = NursingCareIpdPharmacyCart::where([
+            'uid' => $uuid,
+        ])->first();
+        if($cart->parent_id==null)
+        {
+            $upCart['status'] = 0;
+            $upCart['session_status'] = 0;
+            $upCart['session_qty']    = 0;
+            $upCart['batch_id']       = null;
+            $upCart['batch_no']       = null;
+            NursingCareIpdPharmacyCart::where([
+                'uid' => $uuid,
+            ])->update($upCart);
+            
+        }
+        else
+        {
+            NursingCareIpdPharmacyCart::where(['id'=>$cart->parent_id])->update(['session_qty'=>0]);
+            NursingCareIpdPharmacyCart::where([
+                'uid' => $uuid,
+            ])->delete();
+        }
+        return redirect()->back()->with('success',"Item Removed Successfully.");
+    }
+    function store_issue_to_patient(Request $request,$type,$uuid='')
+    {
+        if($post_data = $request->post())
+        {
+            $response = [];
+            $transaction_qry = DB::transaction(function () use ($request, $post_data,$response,$type,$uuid) {
+                
+                if($type=='mrd')
+                {
+                    
+                    $row = NursingCareIpdPharmacy::with('ipdConsultation')->where(['status'=>1,'uid'=>$uuid])->orderBy('id','DESC')->first();
+                    if(empty($row))
+                    {
+                        return $response = [
+                                'status' => 202,
+                                'msg'=> "Invalid Url",
+                                'other_url' =>'',
+                            ];
+                    }
+                    $carts = NursingCareIpdPharmacyCart::with('phGrnBatch')
+                        ->where([
+                            'nursing_care_ipd_ph_id' => $row->id,
+                            'status' => 1
+                        ])
+                        ->where('issue_quantity', '>', 0)
+                        ->whereNotNull('issue_quantity')
+                        ->get();
+                    ##### cancel requested
+                    if($post_data['submit']=='reject')
+                    {
+                        $UPNICP['status'] = 2;
+                        $UPNICP['post_status'] = $post_data['submit'];
+                        $UPNICP['posted_by_id'] = Auth()->User()->id;
+                        $UPNICP['posted_by_name'] = Auth()->User()->name;
+                        $UPNICP['posted_at'] = now();
+
+                        NursingCareIpdPharmacy::with('NursingCareIpdPharmacyCart')->where(['status'=>1,'uid'=>$uuid])->update($UPNICP);
+
+                        NursingCareIpdPharmacyCart::
+                        where([
+                            'nursing_care_ipd_ph_id' => $row->id,
+                            'status' => 1
+                        ])
+                        ->update($UPNICP);
+                        return $response = [
+                                'status' => 202,
+                                'msg'=> "Request Rejected Successfully.",
+                                'other_url' =>'',
+                            ];
+                    }
+                    ##########  check if uhid & ipid is valid or not
+                    $ipd_qry = IPD_Consultation::select('company_id','sub_ward_id','member_code','ip_id')->where(['ip_id'=>$row->ipid])->first();
+                    if($ipd_qry)
+                    {
+                        
+                        ##########  get scheme discount row by company id & sub ward id
+                        $schemeDiscount = DB::table('pharmacy_discount_schemes')->where(['discount_for'=>'IPD','company_id'=>$ipd_qry->company_id,'sub_ward_id'=>$ipd_qry->sub_ward_id])->first();
+                        $cart_discount_amount = 0; $total_discount_amount = 0;
+                        
+                        ##########  check hospital & pharmacy discount  ##########
+                        $discount_status = HospitalController::get_opd_ipd_discount_status_by_id('IPD', $row->ipid);
+                        // if(false)
+                        // // if($discount_status['hosital_discount']==true || $discount_status['pharmacy_discount']==true)
+                        // {
+                        //     return $response = [
+                        //         'status' => 207,
+                        //         'msg'=> "Hospital or Pharmacy Discount Alredy Applied or Approved. Sorry your Can't Make any Service",
+                        //         'other_url' =>'',
+                        //     ];
+                        // }
+                        // else
+                        // {
+                            ##########  get issue to patient session data by session id
+                            if(count($carts)>0)
+                            {
+                                $i=1;
+                                $receipt_no = 'CISR'.time();
+                                $base_amt = 0; $tax_amt = 0;
+                                $ipid = $ipd_qry->ip_id;
+                                $uhid = $ipd_qry->member_code;
+                                foreach($carts as $sale_session_cart)
+                                {
+                                    ##########  check scheme discount is available or not
+                                    $startDate = date("Y-m-d", strtotime($schemeDiscount->start_date));
+                                    $enddate = date("Y-m-d", strtotime($schemeDiscount->end_date));
+                                    if($startDate <= date('Y-m-d') && $enddate >= date('Y-m-d'))
+                                    {
+                                        ##########  check discount status is true
+                                        if($schemeDiscount->discount_for_issue_to_patient=='true')
+                                        {
+                                            if($schemeDiscount->discount_type=='percent')
+                                            {
+                                                $cart_discount_amount = (@$sale_session_cart->phGrnBatch->sale_rs * $schemeDiscount->discount_type_amount) /100;
+                                            }
+                                            if($schemeDiscount->discount_type=='fixed')
+                                            {
+                                                $cart_discount_amount = $schemeDiscount->discount_type_amount;
+                                            }
+                                        }
+                                    }
+                                    $gstPecent =  $sale_session_cart->phGrnBatch->phItemMaster->igst;
+                                    $itemTaxAmt = ($sale_session_cart->phGrnBatch->sale_rs * $gstPecent)/100;
+                                    @$base_amt += $sale_session_cart->phGrnBatch->sale_rs;
+                                    @$tax_amt += $itemTaxAmt;
+                                    $cart_order_id = time().$i++;
+                                    
+                                    // get item data 
+                                    $item = Ph_item_master::where(['id'=>$sale_session_cart->phGrnBatch->item_id,'name'=>$sale_session_cart->phGrnBatch->item_name])->first();
+                                    @$sys_qty = $sale_session_cart->quantity;
+                                    // insert sale in ph_intra_store_issue_to_patient_carts table
+                                    $db_sale_cart = new Ph_intra_store_issue_to_patient_cart;
+                                    $db_sale_cart->receipt_no = $receipt_no;
+                                    $db_sale_cart->order_id = $cart_order_id;
+                                    $db_sale_cart->store_id = null;
+                                    $db_sale_cart->store_name = null;
+                                    $db_sale_cart->ip_id =  $ipid;
+                                    $db_sale_cart->uh_id =  $uhid;
+                                    $db_sale_cart->item_name = @$item->name;
+                                    $db_sale_cart->item_id = @$item->id;
+                                    $db_sale_cart->item_type_id = @$item->ph_item_type_id;
+                                    $db_sale_cart->item_type_name = @$item->ph_item_type_name;
+                                    $db_sale_cart->hsn_code = @$item->hns_code;
+                                    $db_sale_cart->ph_schdule_drug_id = @$item->ph_schdule_drug_id;
+                                    $db_sale_cart->ph_schdule_drug_name = @$item->ph_schdule_drug_name;
+                                    $db_sale_cart->ph_packaging_id = @$item->ph_packaging_id;
+                                    $db_sale_cart->ph_packaging_name = @$item->ph_packaging_name;
+                                    $db_sale_cart->item_unit = @$item->unit;
+                                    $db_sale_cart->item_category = @$item->ph_category_id;
+                                    $db_sale_cart->batch_no = $sale_session_cart->phGrnBatch->batch_no;
+                                    $db_sale_cart->batch_id = $sale_session_cart->phGrnBatch->id;
+                                    $db_sale_cart->exp_date = $sale_session_cart->phGrnBatch->expiry_date;
+                                    $db_sale_cart->item_mrp = $sale_session_cart->phGrnBatch->mrp;
+                                    $db_sale_cart->item_ptr = $sale_session_cart->phGrnBatch->ptr;
+                                    $db_sale_cart->pack_quantity = 0;
+                                    $db_sale_cart->loose_quantity = $sys_qty;
+                                    $db_sale_cart->item_sgst = $sale_session_cart->phGrnBatch->phItemMaster->sgst;
+                                    $db_sale_cart->item_cgst = $sale_session_cart->phGrnBatch->phItemMaster->cgst;
+                                    $db_sale_cart->sale_tax_amt = $itemTaxAmt;
+                                    $db_sale_cart->discount_type = ($schemeDiscount->discount_type==true) ? $schemeDiscount->discount_type : 'percent';
+                                    $db_sale_cart->discount_type_amt = ($schemeDiscount->discount_type_amount==true) ? $schemeDiscount->discount_type_amount : 0;
+                                    $db_sale_cart->discount_amount = @$cart_discount_amount;
+                                    $db_sale_cart->source = 'pharmacy';
+                                    $db_sale_cart->sale_item_amount = @$sys_qty;
+                                    $db_sale_cart->center_code = Auth()->User()->center_code;
+                                    $db_sale_cart->created_by_id = Auth()->User()->id;
+                                    $db_sale_cart->created_by_name = Auth()->User()->name;
+                                    $db_sale_cart->timestamp = time();
+                                    $db_sale_cart->save();       
+                                }
+                                ##########  check scheme discount is available or not
+                                $total_net_amt = @$base_amt + @$tax_amt;
+                                if($schemeDiscount->start_date <= date('d-m-Y') && $schemeDiscount->end_date >= date('d-m-Y'))
+                                {
+                                    ##########  check discount status is true
+                                    if($schemeDiscount->discount_for_issue_to_patient=='true')
+                                    {
+                                        if($schemeDiscount->discount_type=='percent')
+                                        {
+                                            $total_discount_amount = (@$total_net_amt * $schemeDiscount->discount_type_amount) /100;
+                                        }
+                                        if($schemeDiscount->discount_type=='fixed')
+                                        {
+                                            $total_discount_amount = $schemeDiscount->discount_type_amount;
+                                        }
+                                    }
+                                }
+                                ########## insert data in ph_intra_store_requisitions
+                                $after_discount_total_amt = round($total_net_amt - $total_discount_amount);
+                                $db = new Ph_intra_store_issue_to_patient;
+                                $db->receipt_no = $receipt_no;
+                                $db->store_id = null;
+                                $db->store_name = null;
+                                $db->ip_id = $ipid;
+                                $db->uh_id = $uhid;
+                                $db->patient_name = @get_ipd_consultations_by_id($ipid)->first_name.' '.get_ipd_consultations_by_id($ipid)->middle_name.' '.get_ipd_consultations_by_id($ipid)->last_name;
+                                $db->patient_addr = @get_ipd_consultations_by_id($ipid)->local_address;
+                                $db->doctor_code = @get_ipd_consultations_by_id($ipid)->doctor_id;
+                                $db->company_id = @get_ipd_consultations_by_id($ipid)->company_id;
+                                $db->company_name = @get_ipd_consultations_by_id($ipid)->company_name;
+                                $db->base_amount = @$base_amt;
+                                $db->discount_type = @$schemeDiscount->discount_type;
+                                $db->discount_type_amount = @$schemeDiscount->discount_type_amount;
+                                $db->discount_amount = round(@$total_discount_amount);
+                                $db->tax_amount = @$tax_amt;
+                                $db->round_of = substr(@$total_net_amt, 2);
+                                $db->net_amount = @$total_net_amt;
+                                $db->center_code = Auth()->User()->center_code;
+                                $db->created_by_id = Auth()->User()->id;
+                                $db->created_by_name = Auth()->User()->name;
+                                $db->timestamp = $this->timestamp;
+                                $db->save();
+                                $last_id = DB::getPdo()->lastInsertId();
+                                
+                                ##########  update ipd_consultations ipd pharmacy wallet balance
+                                $ipd_consultation =  HospitalController::get_ipd_consultation($ipid,$uhid);
+                                $ipd_wallet_balance = $ipd_consultation->ipd_pharmacy_wallet_balance;
+                                $ipdUp = [
+                                    'ipd_pharmacy_discount_percent' => @$schemeDiscount->discount_type_amount,
+                                    'ipd_pharmacy_discount_amount' => round(@$total_discount_amount),
+                                    'ipd_pharmacy_wallet_balance' => round($ipd_wallet_balance + $after_discount_total_amt),
+                                ];
+                                $this->hospital_controller::update_ipd_consultation($ipid,$uhid, $ipdUp);
+                                ##########  insert data in ipd pharmacy transaction table
+                                $ins_txn = [
+                                    'receipt_no'    =>  $receipt_no,
+                                    'uhid'  => $ipid,
+                                    'ipid'  =>  $uhid,
+                                    'reason'  => 'Issue to patient medicine by Pharmacy',
+                                    'transaction_type' => 'credit',
+                                    'credit_amount' => @round($after_discount_total_amt),
+                                    'debit_amount'  => 0,
+                                    'balance_amt'   => round($ipd_wallet_balance + @$after_discount_total_amt),
+                                    'remarks'   => 'Issue to patient medicine by Pharmacy'
+                                ];
+                                $this->hospital_controller::store_ipd_pharmacy_transaction($ins_txn);
+                                $row = NursingCareIpdPharmacy::with('ipdConsultation')->where(['status'=>1,'uid'=>$uuid])->update(['status'=>2]);
+                                ##########  delete all session cart data by session id
+                                return $response = [
+                                    'status' => 200,
+                                    'msg'=> 'Issue to Patient Successfully Done.',
+                                    'url'=> 'pharmacy/transaction/sale/issue-to-patient/'.$type,
+                                ];
+
+                            }   
+                            else
+                            {
+                                return $response = [
+                                    'status' => 201,
+                                    'msg'=> 'Request not added Yet.',
+                                ];
+                            }
+                            
+                        // }
+                        
+                    }
+                }
+                else
+                {
+                    $row = NursingCareIpdPharmacy::with('ipdConsultation')->where(['status'=>0,'uid'=>$uuid])->orderBy('id','DESC')->first();
+                    if(empty($row))
+                    {
+                        return $response = [
+                            'status' => 201,
+                            'msg'=> 'Invalid request.',
+                        ];
+                    }
+                    // $hasMismatch = DB::table('nursing_care_ipd_pharmacy_carts')
+                    // ->where('nursing_care_ipd_ph_id', $row->id)
+                    // ->where('source', 'nursing')
+                    // ->whereNull('parent_id')
+                    // ->whereRaw('COALESCE(quantity, 0) != COALESCE(session_qty, 0)')
+                    // ->exists();
+                     
+
+                    // if ($hasMismatch) {
+                    //     return [
+                    //         'status' => 201,
+                    //         'msg' => 'Requested quantity and issued quantity do not match, or some items are missing.',
+
+                    //     ];
+                    // }
+                    $carts = NursingCareIpdPharmacyCart::with('phItemMaster')->where(['nursing_care_ipd_ph_id'=>$row->id,'status'=>1])->get();
+                    $get_counter_status = AdminManagePharmacySaleCounterStatus::where(['permission_type'=>'Pharmacy'])->first();
+                    if(count($carts)>0)
+                    {
+                        ##########  get array from grn cart table
+                        foreach($carts as $cart)
+                        {
+                            $quantity = $cart->session_qty;
+                            $batch_id = $cart->batch_id;
+                            // get item data 
+                            $item = Ph_item_master::where(['id'=>$cart->ph_item_master_id])->first();
+                            // get batch details
+                            $batch = Ph_grn_batches::where(['id'=>$batch_id])->first();
+                            
+                            @$base_amt += $batch->mrp;
+                            @$tax_amt += 0;
+                            $cart_order_id = time().$i++;
+
+                            // insert sale cart data
+                            $upCart['batch_id'] = $batch_id;
+                            $upCart['batch_no'] = $batch->batch_no;
+                            $upCart['issue_quantity'] = $quantity;
+                            $upCart['ph_issue_by_id'] = Auth()->User()->id;
+                            $upCart['ph_issue_by_name'] = Auth()->User()->name;
+                            $upCart['ph_issue_date'] = Carbon::now();
+                            NursingCareIpdPharmacyCart::where(['id'=>$cart->id])->update($upCart);
+                            ########## update batch data
+                            $saleLooseQty = $quantity;
+                            $salePackQty = $saleLooseQty / @$item->unit;
+                            
+                            $batchPackQty = $batch->sys_qty;
+                            $batchLooseQty = $batch->loose_qty;
+                            
+                            $currentPackQty = $batchPackQty - $salePackQty;
+                            $currentLooseQty = $batchLooseQty - $saleLooseQty;
+                            update_global_ph_grn_batches_data($item->id,$batch->id, $batch->batch_no, $currentPackQty, $currentLooseQty);
+                        
+                            //  get current stock as per date
+                            $todayStock = MasterPharmacyController::get_today_stock_as_per_current_date($item->id,$batch->id,$batch->batch_no);
+                            
+                            if($todayStock)
+                            {
+                                ##########  update daily pharmacy stock quantity
+                                $current_date = date('d-m-Y');
+                                $total_amount = $base_price;
+                                $ph_daily_stock['sale_quantity'] = $todayStock->sale_quantity + $saleLooseQty;
+                                $ph_daily_stock['sale_quantity_total_amount'] = $todayStock->sale_quantity_total_amount + $batch->mrp;
+                                $ph_daily_stock['closing_quantity'] = $todayStock->closing_quantity - $saleLooseQty;
+                                $ph_daily_stock['closing_quantity_total_amount'] = $todayStock->closing_quantity_total_amount - $batch->mrp;
+                                DB::table('ph_daily_stocks')->where(['item_id'=>$item->id,'batch_id'=>$batch->id,'batch_no'=>$batch->batch_no,'current_date'=>$current_date])->update($ph_daily_stock);
+                            }
+                            ########## variable for batch transactions & department wise stock
+                            $today_date = date('d-m-Y');
+                            $transaction_type = 'pharmacy issue to pateint';
+                            $transaction_id = $row->order_no;
+                            $batch_id = $batch->id;
+                            $batch_no = $batch->batch_no;
+                            $item_id = $batch->item_id;
+                            $item_name = $batch->item_name;
+                            $item_unit = $batch->unit;
+                            $category = $batch->category;
+                            $ptr = $batch->ptr;
+                            $mrp = $batch->mrp;
+                            $exp_date = $batch->expiry_date;
+                            $add_date = $today_date;
+                            $add_time = date("h:i:s A");
+                            $credit_qty = 0;
+                            $item_row = get_ph_grn_purchase_carts($batch_no,$item_id,$item_name,$exp_date);
+                            $debit_qty = $quantity;
+                            $balance_qty = $currentLooseQty;
+                            $item_tax = 0;
+                            $discount_percent = @$item_row->discount_percent;
+                            $discount_amount = @$item_row->discount_amount;
+                            ########## store data in ph batch transaction
+                            $checkStockTrxn = store_batch_transactions($transaction_type,$transaction_id,$batch_id,$batch_no,$item_id,$item_name,$item_unit,$category,$ptr,$mrp,$exp_date,$add_date,$add_time,$credit_qty,$debit_qty,$balance_qty);
+                            ########## check department wise stock today availabe or not
+                            $dep_stock_row = Ph_department_wise_stock::where(['item_id'=>$batch->item_id,'batch_no'=>$batch->batch_no,'add_date'=>$today_date])->first();
+                            
+                            if($dep_stock_row)
+                            {
+                                ########## update data in department wise stock
+                                $dep_stock_update['loose_qty'] = $balance_qty;
+                                $dep_stock_update['ptr'] = $ptr;
+                                $dep_stock_update['mrp'] = $mrp;
+                                $dep_stock_update['item_tax'] = $item_tax;
+                                $dep_stock_update['discount_percent'] = $discount_percent;
+                                $dep_stock_update['discount_amount'] = $discount_amount;
+                                Ph_department_wise_stock::where(['item_id'=>$batch->item_id,'batch_no'=>$batch->batch_no,'add_date'=>$today_date])->update($dep_stock_update);
+                            }
+                            else
+                            {
+                                ########## insert data in department wise stock
+                                store_ph_department_wise_stocks($item_id,$item_name,$batch_id,$batch_no,$item_unit,$item_tax, $discount_percent, $discount_amount, $ptr, $mrp, $exp_date, $balance_qty, $today_date);
+                            }
+                        }
+                    }
+                    $ncipUp['ph_issue_by_id'] = Auth()->User()->id;
+                    $ncipUp['ph_issue_by_name'] = Auth()->User()->name;
+                    $ncipUp['ph_issue_date'] = Carbon::now();
+                    $ncipUp['status'] = 1;
+                    NursingCareIpdPharmacy::with('ipdConsultations')->where(['status'=>0,'uid'=>$uuid])->update($ncipUp);
+                    // return redirect('pharmacy/transaction/sale/issue-to-patient/'.$type)->with('success',"Item Issued Successfully.");
+                    return $response = [
+                        'status' => 200,
+                        'msg'=> 'Issue to Patient Successfully Done.',
+                        'url'=> 'pharmacy/transaction/sale/'.$uuid.'/ph-issue-to-nursing-sticker',
+                    ];
+                }
+            });
+            if($transaction_qry['status']==200)
+            {
+                return redirect($transaction_qry['url'])->with(['success'=>$transaction_qry['msg'],'other_url',$transaction_qry['url']]);
+            }
+            else
+            {
+                return redirect()->back()->with('error',$transaction_qry['msg']);
+            }
+        }
+
+    }
+    function ph_issue_to_nursing_sticker(Request $request,$uuid)
+    {
+        $page_data = get_current_page_data();
+        $rows = NursingCareIpdPharmacy::with([
+            'NursingCareIpdPharmacyCart' => function($query) {
+                $query->where('status', 1);
+            },
+            'ipdConsultation'
+        ])
+        ->where('uid', $uuid)
+        ->orderBy('id', 'DESC')
+        ->first();
+        return view('pharmacy/ph_issue_to_nursing_sticker',['page_data'=>$page_data,'rows'=>$rows]);
+    }
+    function get_request_requisition(Request $request,$req_id,$id)
+    {
+        $page_data = get_current_page_data();
+        $page_data['result_row'] = $this->mpc->get_intra_store_requisition_by_req_no_and_id($req_id, $id);
+        if($page_data['result_row']->status==0)
+        {
+            $page_data['store_results'] = $this->mpc->get_intra_store_requisition_cart_array_by_req_id($req_id);
+            $results = Ph_intra_store_requisition::where('status',0)->orderBy('id','DESC')->get();
+            return view('pharmacy/approval_requisition',['results'=>$results,'page_data'=>$page_data,'id'=>$id]);
+        }
+        else
+        {
+            return redirect()->back()->with('success',"Invalid Url.");
+        }
+        
     }
 }
 ?>

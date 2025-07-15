@@ -51,7 +51,15 @@
                                                     }
                                                     else
                                                     {
-                                                        $serviceCart = get_opd_service_cart_row_by_opid($pending_result->cart_order_id);
+                                                        if($pending_result->token_for=='DiagnosticPackage')
+                                                        {
+                                                            $serviceCart = get_opd_package_cart_by_order_id($pending_result->cart_order_id);
+                                                        }
+                                                        else
+                                                        {
+                                                            $serviceCart = get_opd_service_cart_row_by_opid($pending_result->cart_order_id);
+                                                        }
+                                                        
                                                     }
                                                     
                                                     $colorCode = '';

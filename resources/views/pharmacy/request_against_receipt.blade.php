@@ -34,6 +34,7 @@
             <td style="border-right: 1px solid; border-bottom: 2px solid;"><strong>Pending Qty</strong></td>
         </tr>
         @forelse($results as $result)
+        @if($result->item_name)
         <?php 
             $total_request_loose_qty = number_format($result->req_strip*$result->item_unit);
             $total_issue_loose_qty = number_format($result->pack_qty*$result->item_unit);
@@ -66,6 +67,7 @@
             <td style="border-right: 1px solid; border-bottom: 2px solid;">{{@$issue_pack_qty}}</td>
             <td style="border-right: 1px solid; border-bottom: 2px solid;">{{@$pending_pack_qty}}</td>
         </tr>
+        @endif
         @empty
 
         @endforelse

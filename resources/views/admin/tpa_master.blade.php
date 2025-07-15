@@ -95,6 +95,13 @@
                                             <a href="{{url('admin/tpa-master/delete/'.$result->id)}}" class="btn btn-danger btn-xs" onClick="return confirm('want to delete!')">
                                                 <i class="fa fa-trash-o "></i>
                                             </a>
+                                            <!-- <a href="{{url('marketing/master/company-wise-commission/'.$result->id)}}" title="Marketing Company WIse Commission" class="btn btn-primary btn-xs">
+                                                Marketing
+                                            </a>
+                                            <a href="{{url('incentive/master/company-incentive/'.$result->id)}}" title="Incentive Company WIse Incentive" class="btn btn-primary btn-xs">
+                                                Incentive
+                                            </a> -->
+                                            
                                         </td>
                                     </tr>
                                     <?php } }else{?>
@@ -126,164 +133,108 @@
                     <form method="post" action="<?php if(@$id){?>{{url('admin/tpa-master/update/'.@$id)}}<?php }else{ echo '';}?>" enctype='multipart/form-data'>
                     @csrf
                         <div class="card-body " id="bar-parent5">
+                            <h4 class="mb-4 font-weight-bold text-primary">Company Information</h4>
+                            <div class="form-group row">
+                                <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
+                                    <div class="form-group row">
+                                        <label for="horizontalForm"
+                                            class="col-sm-2 control-label">Type</label>
+                                        <div class="col-sm-8">
+                                            <?php 
+                                                $tpa_types = DB::table('tpa_types')->where(['status'=>1])->get();
+                                                foreach($tpa_types as $tpa_type){
+                                            ?>
+                                            <input type="radio" required="required" name="tpa_type_id" id="tpa_type_id" value="<?php echo $tpa_type->id;?>" <?php if(@$row->type==$tpa_type->id){echo "checked";}?> >
+                                            {{$tpa_type->name}} &nbsp;&nbsp;
+                                            <?php }?>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="form-group row">
+                                <label class="col-lg-2 col-md-2 control-label" for="credit_company" >Credit Company  </label>
+                                <div class="col-lg-2 col-md-2">
+                                    <input type="text" class="form-control" id="credit_company" name="credit_company"  placeholder="Enter Credit Company" value="{{@$row->credit_compay}}" required="required">
+                                </div>
+                                <label class="col-lg-2 col-md-2 control-label" for="contact_person">Contact Person</label>
+                                <div class="col-lg-2 col-md-2">
+                                    <input type="text"  class="form-control" id="contact_person" name="contact_person" placeholder="Contact Person" required="required" value="{{$row->contact_person}}" />
+                                </div>
+                                <label class="col-lg-2 col-md-2 control-label" for="mobile">Mobile</label>
+                                <div class="col-lg-2 col-md-2">
+                                    <input type="number" class="form-control" id="mobile" name="mobile" placeholder="Company Mobile Number" required="required"  value="{{$row->mobile_no}}" />              
+                                </div>
+                            </div>
+                            <div class="form-group row">
+                                <label class="col-lg-2 col-md-2 control-label" for="phone" >Phone  </label>
+                                <div class="col-lg-2 col-md-2">
+                                    <input type="number"  class="form-control" id="phone" name="phone" placeholder="Enter Phone Number" value="{{$row->phone_no}}" />
+                                </div>
+                                <label class="col-lg-2 col-md-2 control-label" for="email_id">Email</label>
+                                <div class="col-lg-2 col-md-2">
+                                    <input type="text"  class="form-control" id="email_id" name="email_id" placeholder="Enter Email ID" required="required" value="{{$row->email_id}}"/>
+                                </div>
+                                <label class="col-lg-2 col-md-2 control-label" for="fax">Fax</label>
+                                <div class="col-lg-2 col-md-2">
+                                    <input type="text"  class="form-control" id="fax" name="fax" placeholder="Company Fax" value="{{@$row->fax_number}}"></input>
+                                </div>
+                            </div>
+                            <div class="form-group row">
+                                <label class="col-lg-2 col-md-2 control-label" for="dependent">Dependent</label>
+                                <div class="col-lg-2 col-md-2">
+                                    <select name="dependent" class="form-control">
+                                        <option value="">~~ Select Dependent ~~</option>
+                                        <?php 
+                                            $companys = DB::table('tpa_masters')->whereIn('status',[0,1])->orderBy('id','DESC')->get();
+                                            foreach($companys as $company){?>
+                                        <option value="<?php echo $company->id;?>" <?php if($row->dependent==$company->id){ echo 'selected';} ?> ><?php echo $company->credit_compay;?></option>
+                                        <?php }?>
+                                    </select>
+                                </div>
+                                <label class="col-lg-2 col-md-2 control-label" for="address">Address</label>
+                                <div class="col-lg-6 col-md-6">
+                                    <input type="text"  class="form-control" id="address" name="address" placeholder="Company Address" required="required" value="{{$row->address}}" />
+                                </div>
+                            </div>
+                            <div class="form-group row">
+                                <label class="col-lg-2 col-md-2 control-label" for="country_id" >Country  </label>
+                                <div class="col-lg-2 col-md-2">
+                                    <select name="country_id" class="form-control select_country">
+                                        <?php $countries = DB::table('countries')->get();?>
+                                        <option value="">~~ Select Country ~~</option>
+                                        <?php foreach($countries as $country){?>
+                                        <option value="<?php echo $country->id;?>" <?php if($row->country_id==$country->id){ echo 'selected';} ?> ><?php echo $country->name;?></option>
+                                        <?php }?>
+                                    </select>
+                                </div>
+                                <label class="col-lg-2 col-md-2 control-label" for="state_id">State</label>
+                                <div class="col-lg-2 col-md-2">
+                                    <select class="form-control select_state" name="state_id" id="state-dropdown">
+                                    <?php 
+                                        $state_qry = DB::table('states')->where('id',$row->state_id)->first();
+                                        if($state_qry){
+                                    ?>
+                                        <option value="<?php echo $state_qry->id;?>"><?php echo $state_qry->name;?></option>
+                                        <?php }else{?>
+                                        <option value="">~~ Select State ~~</option>
+                                        <?php }?>
+                                    </select>
+                                </div>
+                                <label class="col-lg-2 col-md-2 control-label" for="city_id">City</label>
+                                <div class="col-lg-2 col-md-2">
+                                    <select class="form-control select_city" name="city_id" id="city-dropdown">
+                                        <?php 
+                                        $city_qry = DB::table('cities')->where('id',$row->city_id)->first();
+                                        if($city_qry){
+                                        ?>
+                                        <option value="<?php echo $city_qry->id;?>"><?php echo $city_qry->name;?></option>
+                                        <?php }else{?>
+                                        <option value="">~~ Select City ~~</option>
+                                        <?php }?>
+                                    </select>
+                                </div>
+                            </div>
                             <div class="row">
-                                <div class="row">
-                                    <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
-                                        <div class="form-group row">
-                                            <label for="horizontalForm"
-                                                class="col-sm-2 control-label">Type</label>
-                                            <div class="col-sm-8">
-                                                <?php 
-                                                    $tpa_types = DB::table('tpa_types')->where(['status'=>1])->get();
-                                                    foreach($tpa_types as $tpa_type){
-                                                ?>
-                                                <input type="radio" required="required" name="tpa_type_id" id="tpa_type_id" value="<?php echo $tpa_type->id;?>" <?php if(@$row->type==$tpa_type->id){echo "checked";}?> >
-                                                {{$tpa_type->name}} &nbsp;&nbsp;
-                                                <?php }?>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="col-lg-6 col-md-6 col-sm-6 col-xs-6">
-                                        <div class="form-group row">
-                                            <label for="horizontalForm"
-                                                class="col-sm-4 control-label">Credit Company  </label>
-                                            <div class="col-sm-8">
-                                                <input type="text" class="form-control" id="credit_company" name="credit_company"  placeholder="Enter Credit Company" value="{{@$row->credit_compay}}" required="required">
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="row">
-                                    <div class="col-lg-6 col-md-6 col-sm-6 col-xs-6">
-                                        <div class="form-group row">
-                                            <label for="horizontalFormcurrent_address"
-                                                class="col-sm-4 control-label">Address</label>
-                                            <div class="col-sm-8">
-                                                <input type="text"  class="form-control" id="address" name="address" placeholder="Company Address" required="required" value="{{$row->address}}" />
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="col-lg-6 col-md-6 col-sm-6 col-xs-6">
-                                        <div class="form-group row">
-                                            <label for="horizontalBusinessalertnet_email"
-                                                class="col-sm-4 control-label">Country </label>
-                                            <div class="col-sm-8">
-                                                <select name="country_id" class="form-control select_country">
-                                                    <?php $countries = DB::table('countries')->get();?>
-                                                    <option value="">~~ Select Country ~~</option>
-                                                    <?php foreach($countries as $country){?>
-                                                    <option value="<?php echo $country->id;?>" <?php if($row->country_id==$country->id){ echo 'selected';} ?> ><?php echo $country->name;?></option>
-                                                    <?php }?>
-                                                </select>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="row">
-                                    <div class="col-lg-6 col-md-6 col-sm-6 col-xs-6">
-                                        <div class="form-group row">
-                                            <label for="horizontalFormcurrent_address"
-                                                class="col-sm-4 control-label">State</label>
-                                            <div class="col-sm-8">
-                                                <select class="form-control select_state" name="state_id" id="state-dropdown">
-                                                <?php 
-                                                    $state_qry = DB::table('states')->where('id',$row->state_id)->first();
-                                                    if($state_qry){
-                                                ?>
-                                                    <option value="<?php echo $state_qry->id;?>"><?php echo $state_qry->name;?></option>
-                                                    <?php }else{?>
-                                                    <option value="">~~ Select State ~~</option>
-                                                    <?php }?>
-                                                </select>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="col-lg-6 col-md-6 col-sm-6 col-xs-6">
-                                        <div class="form-group row">
-                                            <label for="horizontalBusinessalertnet_email"
-                                                class="col-sm-4 control-label">City </label>
-                                            <div class="col-sm-8">
-                                                <select class="form-control select_city" name="city_id" id="city-dropdown">
-                                                    <?php 
-                                                    $city_qry = DB::table('cities')->where('id',$row->city_id)->first();
-                                                    if($city_qry){
-                                                    ?>
-                                                    <option value="<?php echo $city_qry->id;?>"><?php echo $city_qry->name;?></option>
-                                                    <?php }else{?>
-                                                    <option value="">~~ Select City ~~</option>
-                                                    <?php }?>
-                                                </select>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="row">
-                                    <div class="col-lg-6 col-md-6 col-sm-6 col-xs-6">
-                                        <div class="form-group row">
-                                            <label for="horizontalFormcurrent_address"
-                                                class="col-sm-4 control-label">Fax </label>
-                                            <div class="col-sm-8">
-                                                <input type="text"  class="form-control" id="fax" name="fax" placeholder="Company Fax" value="{{@$row->fax_number}}"></input>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="col-lg-6 col-md-6 col-sm-6 col-xs-6">
-                                        <div class="form-group row">
-                                            <label for="horizontalBusinessalertnet_email"
-                                                class="col-sm-4 control-label">Email </label>
-                                            <div class="col-sm-8">
-                                                <input type="text"  class="form-control" id="email_id" name="email_id" placeholder="Enter Email ID" required="required" value="{{$row->email_id}}"/>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="row">
-                                    <div class="col-lg-6 col-md-6 col-sm-6 col-xs-6">
-                                        <div class="form-group row">
-                                            <label for="horizontalFormcurrent_address"
-                                                class="col-sm-4 control-label">Contact Person</label>
-                                            <div class="col-sm-8">
-                                                <input type="text"  class="form-control" id="contact_person" name="contact_person" placeholder="Contact Person" required="required" value="{{$row->contact_person}}" />
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="col-lg-6 col-md-6 col-sm-6 col-xs-6">
-                                        <div class="form-group row">
-                                            <label for="horizontalBusinessalertnet_email"
-                                                class="col-sm-4 control-label">Phone </label>
-                                            <div class="col-sm-8">
-                                                <input type="number"  class="form-control" id="phone" name="phone" placeholder="Enter Phone Number" value="{{$row->phone_no}}" />
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="row">
-                                    <div class="col-lg-6 col-md-6 col-sm-6 col-xs-6">
-                                        <div class="form-group row">
-                                            <label for="horizontalFormcurrent_address"
-                                                class="col-sm-4 control-label">Mobile </label>
-                                            <div class="col-sm-8">
-                                                <input type="number" class="form-control" id="mobile" name="mobile" placeholder="Company Mobile Number" required="required"  value="{{$row->mobile_no}}" />                                            
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="col-lg-6 col-md-6 col-sm-6 col-xs-6">
-                                        <div class="form-group row">
-                                            <label for="horizontalBusinessalertnet_email"
-                                                class="col-sm-4 control-label">Dependent </label>
-                                            <div class="col-sm-8">
-                                                <select name="dependent" class="form-control">
-                                                    <option value="">~~ Select Dependent ~~</option>
-                                                    <?php 
-                                                        $companys = DB::table('tpa_masters')->whereIn('status',[0,1])->orderBy('id','DESC')->get();
-                                                        foreach($companys as $company){?>
-                                                    <option value="<?php echo $company->id;?>" <?php if($row->dependent==$company->id){ echo 'selected';} ?> ><?php echo $company->credit_compay;?></option>
-                                                    <?php }?>
-                                                </select>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
                                 </div>
                                 <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
                                     <div class="form-group row">
@@ -326,18 +277,174 @@
                                         <small style="color:#007d9e"><strong>Opd Service Discount: </strong> If Checked Then OPD Service Booked with Balance Amount. If Not Checked Then OPD Service booked with Discount Amount (Bill Amount - Paid Amount - Discount Amount == 0).</small>
                                     </div>
                                 </div>
-                                
-                                <div class="row">
-                                    <div class="col-lg-4 col-md-4 col-sm-4 col-xs-4">
-                                        <div class="form-group">
-                                            <div class="offset-md-3 col-md-9">
-                                                <button type="submit" class="btn btn-info m-r-20">Submit</button>
-                                                <a href="{{url($page_data['page_url'])}}" class="btn btn-default">Back</a>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
                             </div>
+                        </div>
+                        <br><br><br>
+                        <h4 class="mb-4 font-weight-bold text-primary">Marketing Company WIse Commission</h4>
+                        <div class="table-scrollable">
+                            <table class="table table-hover table-checkable order-column full-width"
+                                id="example4">
+                                <thead>
+                                    <tr class="theade_tr_style">
+                                        <th></th>
+                                        <th> Service For </th>
+                                        <th> Acion</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr class="odd gradeX">
+                                        <td>1</td>
+                                        <td>Medicine
+                                            <small style="float:right; color:#0d6efd">if check then Medicine Incentive Deduction Active</small>
+                                        </td>
+                                        <td>
+                                            <input type="checkbox" name="medicine" <?php echo ($page_data['commission']->medicine) ? 'checked' : '';?> value="1">
+                                        </td>
+                                    </tr>
+                                    <tr class="odd gradeX">
+                                        <td>2</td>
+                                        <td>Implant
+                                        <small style="float:right; color:#0d6efd">if check then Implant Incentive Ddeduction Active</small>
+                                        </td>
+                                        <td>
+                                            <input type="checkbox" name="implant" value="1" <?php echo ($page_data['commission']->implant) ? 'checked' : '';?>>
+                                        </td>
+                                    </tr>
+                                    <tr class="odd gradeX">
+                                        <td>3</td>
+                                        <td>Free/ Paid
+                                        <small style="float:right; color:#0d6efd">if check then Paid, if uncheck then unpaid</small>
+                                        </td>
+                                        <td>
+                                            <input type="checkbox" name="paid_free_status" value="Paid" <?php echo ($page_data['commission']->paid_free_status=='Paid') ? 'checked' : '';?>>
+                                        </td>
+                                    </tr>
+                                    <tr class="odd gradeX">
+                                        <td>4</td>
+                                        <td>Commission Amount Or Percent %
+                                        <small style="float:right; color:#0d6efd">Commission Amount will be Calculate as per Free (Amount) and Paid (%) Status</small>
+                                        </td>
+                                        <td>
+                                            <input type="text" class="form-control allow_only_mobile_number" style="width:100px" name="commission_percent" value="<?php echo ($page_data['commission']->commission_percent) ? $page_data['commission']->commission_percent : '';?>">
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p><br></p>
+                        <h4 class="mb-4 font-weight-bold text-primary">Incentive Company WIse Incentive</h4>
+                        <div class="table-scrollable">
+                            <table class="table table-hover table-checkable order-column full-width"
+                                id="example4">
+                                <thead>
+                                    <tr class="theade_tr_style">
+                                        <th></th>
+                                        <th> Service For </th>
+                                        <th> Acion</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <input type="hidden" name="incentive_for[]" value="hospital">
+                                    <input type="hidden" name="hospital_service_0" >
+                                    <tr class="odd gradeX">
+                                        <td>1</td>
+                                        <td>Pharmacy
+                                            <small style="float:right; color:#0d6efd">if check then Pharmacy Incentive Active</small>
+                                        </td>
+                                        <td>
+                                            <input type="hidden" name="incentive_for[]" value="pharmacy">
+                                            <input type="checkbox" name="pharmacy_service_1"
+                                            <?php 
+                                                if(count($page_data['incentives'])>0)
+                                                {
+                                                    if($page_data['incentives'][1]->incentive_for=='pharmacy' && $page_data['incentives'][1]->permission_status=='1'){echo "checked";}
+                                                }
+                                                ?> 
+                                            value="1">
+                                        </td>
+                                    </tr>
+                                    <tr class="odd gradeX">
+                                        <td>2</td>
+                                        <td>Implant
+                                        <small style="float:right; color:#0d6efd">if check then Implant Incentive Active</small>
+                                        </td>
+                                        <td>
+                                            <input type="hidden" name="incentive_for[]" value="implant">
+                                            <input type="checkbox" name="implant_service_2"
+                                            <?php 
+                                                if(count($page_data['incentives'])>0)
+                                                {
+                                                    if($page_data['incentives'][2]->incentive_for=='implant' && $page_data['incentives'][2]->permission_status=='1'){echo "checked";}
+                                                }
+                                            ?>
+                                            value="1">
+                                        </td>
+                                    </tr>
+                                    <tr class="odd gradeX">
+                                        <td>3</td>
+                                        <td>Free/ Paid
+                                        <small style="float:right; color:#0d6efd">if check then Paid, if uncheck then unpaid</small>
+                                        </td>
+                                        <td>
+                                            Paid &nbsp;<input type="radio" name="free_paid_service_3" value="1" class="incentive_free_paid_service"
+                                            <?php 
+                                                if(count($page_data['incentives'])>0)
+                                                {
+                                                    if($page_data['incentives'][3]->incentive_for=='free_paid' && $page_data['incentives'][3]->permission_status=='1'){echo "checked";}
+                                                }
+                                            ?>
+                                            >&nbsp;&nbsp;&nbsp;&nbsp;
+                                            Free &nbsp;<input type="radio" name="free_paid_service_3" value="0" class="incentive_free_paid_service"
+                                            <?php 
+                                                if(count($page_data['incentives'])>0)
+                                                {
+                                                    if($page_data['incentives'][3]->incentive_for=='free_paid' && $page_data['incentives'][3]->permission_status=='0'){echo "checked";}
+                                                }
+                                            ?>
+                                            >
+                                            <input type="hidden" name="incentive_for[]" value="free_paid">
+                                    
+                                        </td>
+                                    </tr>
+                                    <tr class="odd gradeX">
+                                        <td>4</td>
+                                        <td>Check Settlement
+                                        <!-- <small style="float:right; color:#0d6efd">To be paid after collection ( from ipd bill clearance and tpa payment received)	</small> -->
+                                        <small style="float:right; color:#0d6efd">If checked then settle amount will be not calculate, if unchecked then settle amount will be calculated in incentive.	</small>
+                                        </td>
+                                        <td>
+                                            <input type="hidden" name="incentive_for[]" value="checkSettlement">
+                                            <input type="checkbox" name="checkSettlement_4"
+                                            <?php 
+                                                if(count($page_data['incentives'])>0)
+                                                {
+                                                    if($page_data['incentives'][4]->incentive_for=='checkSettlement' && $page_data['incentives'][4]->permission_status=='1'){echo "checked";}
+                                                }
+                                            ?>
+                                            value="1">
+                                        </td>
+                                    </tr>
+                                    <tr class="odd gradeX" <?php if($page_data['incentives'][3]->permission_status=='1'){?> id="incentive_amount" <?php }?> >
+                                        <td>5</td>
+                                        <td>Incentive Amount
+                                        <small style="float:right; color:#0d6efd">If Status is free then Enter The Fix Incentive Amount</small>
+                                        </td>
+                                        <td>
+                                        <input type="hidden" name="incentive_for[]" value="incentive_amt">
+                                            <input type="text" name="incentive_amt_5" class="form-control allow_only_mobile_number"  value="{{$page_data['incentives'][5]->permission_status}}" style="width:100px;">
+                                        </td>
+                                    </tr>
+                                    <tr class="odd gradeX">
+                                        <td></td>
+                                        <td></td>
+                                        <td align="right">
+                                        <button type="submit" data-bs-dismiss="modal"
+                                        aria-label="Close" class="btn btn-info m-r-20" id="extra_submit">Submit</button>
+                                        <a href="" class="btn btn-info m-r-20" id="extra_submit">Back</a>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
                         </div>
                     </form>
                 </div>

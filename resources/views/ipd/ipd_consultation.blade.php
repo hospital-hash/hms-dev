@@ -13,7 +13,7 @@
                 window.open("{{ session('other_url') }}", "_blank");
             </script>
         @endif
-        <?php if(!@$id){?>
+        <?php if(false){?>
         <div class="row btn_form">
             <div class="col-md-22">
                 <div class="card">
@@ -107,7 +107,7 @@
         <div class="row <?php if(@$id){echo "";}else{echo 'btn_list';}?> ">
             <?php error_reporting(0);?>
             <div class="col-md-22 col-sm-12">
-                <form method="post" class="submit_form" action="<?php if(@$id){?>{{url($page_data['update_url'])}}<?php }else{ ?>{{url($page_data['store_url'])}} <?php }?>" enctype='multipart/form-data'>
+                <form method="post" class="submit_form" action="<?php if(@$row){?>{{url('ipd/transaction/'.$row->appointment_number.'/update-ipd-consultation/'.$row->timestamp)}}<?php }else{ ?>{{url($page_data['store_url'])}} <?php }?>" enctype='multipart/form-data'>
                     @csrf
                     <a href="{{url('ipd/search-ipd-patients')}}" class="btn btn-info m-r-20">Search Patient</a>
                     <div class="card card-box">
@@ -126,7 +126,7 @@
                                 <label class="col-lg-2 col-md-2 control-label">UHID  <span class="required_asterisk">*</span>
                                 </label>
                                 <div class="col-lg-2 col-md-2">
-                                    <input type="text" class="form-control search_member_code" name="member_code"  id="search_member_code" required="required" value="<?php if($page_data['patient']->patient_code){ echo $page_data['patient']->patient_code ;}else{ '';}?>">
+                                    <input type="text" class="form-control search_member_code" name="member_code"  id="search_member_code" required="required" value="<?php if($page_data['patient']->patient_code){ echo $page_data['patient']->patient_code ;}else{ ;}?>">
                                 </div>
                                 <?php 
                                     $start_date = date('Y-m-d').' 00:00:00'; 
@@ -142,9 +142,9 @@
                                     }
                                 ?>
                                 <label class="col-lg-2 col-md-2 control-label">IPID  <span class="required_asterisk">*</span>
-                                </label>
+                                </label> 
                                 <div class="col-lg-2 col-md-2">
-                                    <input type="text" class="form-control" name="ipid" readonly="readonly" id="opid" value="<?php echo 'IPID/'.date('dmy').'/0'.$opid_no; ?>">
+                                    <input type="text" class="form-control" name="ipid" readonly="readonly" id="opid" value="<?php if($row->ip_id){echo $row->ip_id;}else{ echo 'IPID/'.date('dmy').'/0'.$opid_no; } ?>">
                                 </div>
                             </div>
                             <div class="form-group row">
@@ -174,41 +174,29 @@
                                 <div class="col-lg-2 col-md-2">
                                     <input type="text" class="form-control marital_status" id="marital_status" readonly value="{{get_maritals_by_id($page_data['patient']->marital_id)->name}}">
                                 </div>
-                                <!-- <label class="col-lg-2 col-md-2 control-label">Select Gender <span class="required_asterisk">*</span></label>
-                                <div class="col-lg-2 col-md-2">
-                                    <select class="form-control gender_id" id="gender_id" name="gender"  readonly>
-                                        <option value="">~~ Select Gender ~~</option>
-                                        <?php 
-                                            $genders = DB::table('genders')->where('status',1)->get();
-                                            foreach($genders as $gender){
-                                        ?>
-                                        <option value="{{$gender->id}}" <?php if(@$row->gender_id==$gender->name){echo 'selected';}?> >{{$gender->name}}</option>
-                                        <?php }?>
-                                    </select>
-                                </div> -->
                             </div>
                             <div class="form-group row">
                                 <label class="col-lg-2 col-md-2 control-label">Attendant's Name  <span class="required_asterisk">*</span> </label>
                                 <div class="col-lg-2 col-md-2">
-                                    <input type="text" class="form-control attendant_name" id="attendant_name"  name="attendant_name" required>
+                                    <input type="text" class="form-control attendant_name" id="attendant_name"  name="attendant_name" required value="{{$row->attendant_name}}">
                                 </div>
                                 <label class="col-lg-2 col-md-2 control-label">Attendant with Patient  </label>
                                 <div class="col-lg-2 col-md-2">
-                                    <input type="text" class="form-control attendant_with_patient" id="attendant_with_patient" name="attendant_with_patient">
+                                    <input type="text" class="form-control attendant_with_patient" id="attendant_with_patient" name="attendant_with_patient" value="{{$row->attendant_with_patient}}">
                                 </div>
                                 <label class="col-lg-2 col-md-2 control-label">Attendant's Address  </label>
                                 <div class="col-lg-2 col-md-2">
-                                    <input type="text" class="form-control attendant_address" id="attendant_address" name="attendant_address">
+                                    <input type="text" class="form-control attendant_address" id="attendant_address" name="attendant_address" value="{{$row->attendant_address}}">
                                 </div>
                             </div>
                             <div class="form-group row">
                                 <label class="col-lg-2 col-md-2 control-label">Attendant's Mobile  <span class="required_asterisk">*</span> </label>
                                 <div class="col-lg-2 col-md-2">
-                                    <input type="text" class="form-control attendant_mobile" id="attendant_mobile" name="attendant_mobile" required>
+                                    <input type="text" class="form-control attendant_mobile" id="attendant_mobile" name="attendant_mobile" required value="{{$row->attendant_mobile}}">
                                 </div>
                                 <label class="col-lg-2 col-md-2 control-label">Attendant's Email  </label>
                                 <div class="col-lg-2 col-md-2">
-                                    <input type="text" class="form-control attendant_email" id="attendant_email"  name="attendant_email">
+                                    <input type="text" class="form-control attendant_email" id="attendant_email"  name="attendant_email" value="{{$row->attendant_email}}">
                                 </div>
                             </div>
                             <div class="form-group row">
@@ -265,13 +253,13 @@
                                             $companys = DB::table('tpa_masters')->select('id','credit_compay')->where('status',1)->get();
                                             foreach($companys as $company){
                                         ?>
-                                        <option value="{{$company->id}}"  >{{$company->credit_compay}}</option>
+                                        <option value="{{$company->id}}" <?php if($row->company_id==$company->id){echo "selected";}?> >{{$company->credit_compay}}</option>
                                         <?php }?>
                                     </select>
                                 </div>
                                 <label class="col-lg-2 col-md-2 control-label">Beneficiary Name  </label>
                                 <div class="col-lg-2 col-md-2">
-                                    <input type="text" class="form-control ref_letter_no" id="ref_letter_no"  name="ref_letter_no">
+                                    <input type="text" class="form-control ref_letter_no" id="ref_letter_no"  name="ref_letter_no" value="{{$row->ref_letter_no}}">
                                 </div>
                                 <label class="col-lg-2 col-md-2 control-label">Id Card No  </label>
                                 <div class="col-lg-2 col-md-2">
@@ -287,14 +275,14 @@
                                             $departments = DB::table('hospital_sub_departments')->select('id','name')->where('status',1)->get();
                                             foreach($departments as $department){
                                         ?>
-                                        <option value="{{$department->id}}"  >{{$department->name}}</option>
+                                        <option value="{{$department->id}}" <?php if($row->department_id==$department->id){echo "selected";}?>  >{{$department->name}}</option>
                                         <?php }?>
                                     </select>
                                 </div>
                                 <label class="col-lg-2 col-md-2 control-label">Doctor <span class="required_asterisk">*</span></label>
                                 <div class="col-lg-2 col-md-2">
                                     <select class="select_class member_code" id="member_code" name="doctor_code" required>
-                                        <option value="">~~ Select Doctor ~~</option>
+                                        <option value="{{$row->doctor_id}}">{{($row->doctor_id) ? get_member_by_code($row->doctor_id)->first_name :'~~ Select Doctor ~~'}}</option>
                                     </select>
                                 </div>
                                 <label class="col-lg-2 col-md-2 control-label">Unit  </label>
@@ -313,30 +301,17 @@
                                             $sub_wards = DB::table('sub_wards')->select('id','name')->where('status',1)->get();
                                             foreach($sub_wards as $sub_ward){
                                         ?>
-                                        <option value="{{$sub_ward->id}}">{{$sub_ward->name}}</option>
+                                        <option value="{{$sub_ward->id}}" <?php if($row->sub_ward_id==$sub_ward->id){echo "selected";}?>>{{$sub_ward->name}}</option>
                                         <?php }?> 
                                     </select>
                                 </div>
                                 <label class="col-lg-2 col-md-2 control-label">Bed No. <span class="required_asterisk">*</span></label>
                                 <div class="col-lg-2 col-md-2">
                                     <select class="select_class bed_id" id="bed_id" name="bed_id" required>
-                                    <option value="">~~ Select Bed ~~</option>
+                                    <option value="{{$row->bed_id}}">{{($row->bed_name) ? $row->bed_name :'~~ Select Bed ~~'}}</option>
                                     </select>
                                 </div>
                                 <input type="hidden" readonly class="form-control" name="chargeable_tariff">
-                                <!-- <label class="col-lg-2 col-md-2 control-label">Chargeable Tariff  </label>
-                                <div class="col-lg-2 col-md-2">
-                                  
-                                    <select class="select_class chargeable_tariff" disabled id="chargeable_tariff" name="chargeable_tariff">
-                                        <option value="">~~ Chargeable Tariff ~~</option>
-                                        <?php 
-                                            $sub_wards = DB::table('sub_wards')->select('id','name')->where('status',1)->get();
-                                            foreach($sub_wards as $sub_ward){
-                                        ?>
-                                        <option value="{{$sub_ward->id}}"  >{{$sub_ward->name}}</option>
-                                        <?php }?>
-                                    </select>
-                                </div> -->
                             </div>
                             <div class="form-group row">
                                 <label class="col-lg-2 col-md-2 control-label">Treating Doctor </label>
@@ -347,20 +322,20 @@
                                             $doctors = DB::table('members')->select('member_code','first_name','middle_name','last_name')->where(['status'=>1,'member_role'=>1])->get();
                                             foreach($doctors as $doctor){
                                         ?>
-                                        <option value="{{$doctor->member_code}}"  >{{$doctor->first_name.' '.$doctor->middle_name.' '.$doctor->last_name}}</option>
+                                        <option value="{{$doctor->member_code}}" <?php if($row->treating_doctor_id==$doctor->member_code){echo "selected";}?>>{{$doctor->first_name.' '.$doctor->middle_name.' '.$doctor->last_name}}</option>
                                         <?php }?>
                                     </select>
                                 </div>
                                 <label class="col-lg-2 col-md-2 control-label">MLC </label>
                                 <div class="col-lg-2 col-md-2">
                                     <select class="select_class mlc" id="mlc" name="mlc">
-                                        <option value="True">True</option>
-                                        <option value="False">False</option>
+                                        <option value="True" <?php if($row->mlc=='True'){echo "selected";}?>>True</option>
+                                        <option value="False" <?php if($row->mlc=='False'){echo "selected";}?>>False</option>
                                     </select>
                                 </div>
                                 <label class="col-lg-2 col-md-2 control-label">Remarks  </label>
                                 <div class="col-lg-2 col-md-2">
-                                    <input type="text" class="form-control" name="remarks" id="remarks">
+                                    <input type="text" class="form-control" name="remarks" id="remarks" value="{{$row->remarks}}">
                                 </div>
                             </div>
                             <div class="form-group row">
@@ -372,7 +347,7 @@
                                             $referral_types = DB::table('referral_types')->select('id','name')->where('status',1)->get();
                                             foreach($referral_types as $referral_type){
                                         ?>
-                                        <option value="{{$referral_type->id}}"  >{{$referral_type->name}}</option>
+                                        <option value="{{$referral_type->id}}" <?php if($row->referred_type_id==$referral_type->id){echo "selected";}?>>{{$referral_type->name}}</option>
                                         <?php }?>
                                     </select>
                                 </div>
@@ -381,8 +356,8 @@
                                     <!-- <select class="select_class referred_by_master_id" id="referred_by_master_id" name="referred_by_master_id">
                                         <option value="">~~ Select Referred By ~~</option>
                                     </select> -->
-                                    <input type="text" name="referred_by_master_name" class="form-control referred_by_master_name" required autocomplete="off">
-                                    <input type="hidden" name="referred_by_master_id" id="referred_by_master_id" class="form-control referred_by_master_id" required>
+                                    <input type="text" name="referred_by_master_name" class="form-control referred_by_master_name" autocomplete="off">
+                                    <input type="hidden" name="referred_by_master_id" id="referred_by_master_id" class="form-control referred_by_master_id" required value="{{$row->referred_by_id}}">
                                     <div class="show_chief_complain">
                                         
                                     </div>
@@ -395,7 +370,7 @@
                                             //$chiefs = DB::table('chief_complains')->select('id','name')->where('status',1)->get();
                                             //foreach($chiefs as $chief){
                                         ?>
-                                        <!-- <option value="{{$chief->id}}"  >{{$chief->name}}</option> -->
+                                        <!-- <option value="{{$chief->id}}" <?php if($row->chief_complain_id==$chief->id){echo "selected";}?> >{{$chief->name}}</option> -->
                                         <?php //}?>
                                     </select>
                                 </div>
@@ -422,8 +397,16 @@
                                             $types = DB::table('ipd_patient_types')->select('id','name')->where('status',1)->get();
                                             foreach($types as $type){
                                         ?>
-                                        <option value="{{$type->id}}"  >{{$type->name}}</option>
+                                        <option value="{{$type->id}}" <?php if($row->patient_type==$type->id){echo "selected";}?>>{{$type->name}}</option>
                                         <?php }?>
+                                    </select>
+                                </div>
+                                <label class="col-lg-2 col-md-2 control-label <?php if($row->patient_type){ '';}else{ 'package_status'; }?>" for="package_status">Package Status </label>
+                                <div class="col-lg-2 col-md-2">
+                                    <select class="select_class <?php if($row->patient_type){ '';}else{ 'package_status'; }?>" id="package_status" name="package_status">
+                                        <option value=""  disabled selected>Select One</option>
+                                        <option value="Package" <?php if($row->package_status=='package'){echo "selected";}?>>Package</option>
+                                        <option value="non-Package" <?php if($row->package_status=='non-Package'){echo "non-Package";}?>>Non Package</option>
                                     </select>
                                 </div>
                                 <label class="col-lg-2 col-md-2 control-label">
@@ -439,7 +422,7 @@
                                             $diagnoses = DB::table('ipd_provisional_diagnoses')->select('id','name')->where('status',1)->get();
                                             foreach($diagnoses as $diagno){
                                         ?>
-                                        <option value="{{$diagno->id}}"  >{{$diagno->name}}</option>
+                                        <option value="{{$diagno->id}}"  <?php if($row->provisional_diagnosis==$diagno->id){echo "selected";}?>>{{$diagno->name}}</option>
                                         <?php }?>
                                     </select>
                                 </div>
@@ -447,14 +430,14 @@
                             <div class="form-group row">
                                 <label class="col-lg-2 col-md-2 control-label" for="first_document_name">PATIENT ID <span class="required_asterisk">*</span></label>
                                 <div class="col-lg-2 col-md-2">
-                                    <input type="text" class="form-control" name="first_document_name" id="first_document_name" required placeholder="Document Name">
+                                    <input type="text" class="form-control" name="first_document_name" id="first_document_name" required placeholder="Document Name" value="{{$row->first_document_name}}">
                                 </div>
                                 <div class="col-lg-2 col-md-2">
                                     <input type="file" class="form-control first_document" id="first_document" name="first_document">
                                 </div>
                                 <label class="col-lg-2 col-md-2 control-label" for="second_document_name">Document Second</label>
                                 <div class="col-lg-2 col-md-2">
-                                    <input type="text" class="form-control" name="second_document_name" id="second_document_name" placeholder="Document Name">
+                                    <input type="text" class="form-control" name="second_document_name" id="second_document_name" placeholder="Document Name"  value="{{$row->first_document_name}}">
                                 </div>
                                 <div class="col-lg-2 col-md-2">
                                     <input type="file" class="form-control second_document" id="second_document" name="second_document">

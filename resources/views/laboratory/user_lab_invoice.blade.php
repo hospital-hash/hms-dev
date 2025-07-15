@@ -202,12 +202,12 @@
                     <tr>
                         <td nowrap width="25%"><strong>Order No</strong></td>
                         <td nowrap width="25%">: {{@$rows['request_id']}}</td>
-                        <td nowrap width="25%"><strong>Order Date</strong></td>
-                        <td nowrap width="25%">: {{date('d-m-Y H:i:s',strtotime(@$serviceBookingDate))}}</td>
+                        <!--<td nowrap width="25%"><strong>Order Date</strong></td>-->
+                        <!--<td nowrap width="25%">: {{date('d-m-Y H:i:s',strtotime(@$serviceBookingDate))}}</td>-->
                     </tr>
                     <tr>
-                        <td nowrap width="25%"><strong>Sample Type	</strong></td>
-                        <td nowrap width="25%">: {{$sample_type}}</td>
+                        <!-- <td nowrap width="25%"><strong>Sample Type	</strong></td>
+                        <td nowrap width="25%">: {{$sample_type}}</td> -->
                         <td nowrap width="25%"><strong>Sample Collection Date</strong></td>
                         <td nowrap width="25%">: <?php 
                                                         if($sample_collection_date)
@@ -221,12 +221,13 @@
                                                         }
                                                 ?>
                         </td>
+                        <td nowrap width="25%"><strong>Reported On</strong></td>
+                        <td nowrap width="25%">: {{date('d-m-Y H:i:s',strtotime(@$rows['created_at']))}}</td>
                     </tr>
                     <tr>
                         <td nowrap width="25%"><strong>	</strong></td>
                         <td nowrap width="25%"></td>
-                        <td nowrap width="25%"><strong>Reported On</strong></td>
-                        <td nowrap width="25%">: {{date('d-m-Y H:i:s',strtotime(@$rows['created_at']))}}</td>
+                        
                     </tr>
                     <tr>
                         <td style="border-top:1px solid #000000;" colspan="4"></td>
@@ -242,9 +243,18 @@
                         <td><strong>Bio. Ref. Interval</strong></td>
                     </tr>
                 <?php $NewtestCodes = [];
-                $selectedTestCode = explode('_',$testCode);
+                $selectedTestCode = explode('_',str_replace('-','/',$testCode));
+                // print_r($results);
                 foreach($results as $result){
-                $test_subgroups_obj_ary = DB::table('lab_report_authorized_tests')->select('test_sub_group_id','test_sub_group_name')->where(['service_master_code'=>$result['service_master_code'],'request_id'=>$new_req_id])->orderBy('test_order_by')->groupBy('test_sub_group_id')->get()->toArray();
+                if($testCode)
+                {
+                    $test_subgroups_obj_ary = DB::table('lab_report_authorized_tests')->select('test_sub_group_id','test_sub_group_name')->where(['service_master_code'=>$result['service_master_code'],'request_id'=>$new_req_id])->whereIn('test_code',$selectedTestCode)->orderBy('test_order_by')->groupBy('test_sub_group_id')->get()->toArray();
+                }
+                else
+                {
+                    $test_subgroups_obj_ary = DB::table('lab_report_authorized_tests')->select('test_sub_group_id','test_sub_group_name')->where(['service_master_code'=>$result['service_master_code'],'request_id'=>$new_req_id])->orderBy('test_order_by')->groupBy('test_sub_group_id')->get()->toArray();
+                }
+                
                 if(count($test_subgroups_obj_ary)>0)
                 {
                     $test_subgroups = [];
@@ -258,26 +268,20 @@
                 }
                 else
                 {
-                    $whereCondition['service_master_code'] = $result['service_master_code'];
-                    $whereCondition['request_id'] = $new_req_id;
-                    $selectedColumns = array('test_sub_group_id','test_sub_group_name');
-                    $test_subgroups = get_array_from_lab_custome_table_with_all_conditions($selectedColumns,$whereCondition,'lab_report_authorized_tests','test_sub_group_id','test_order_by');
+                    // $whereCondition['service_master_code'] = $result['service_master_code'];
+                    // $whereCondition['request_id'] = $new_req_id;
+                    // $selectedColumns = array('test_sub_group_id','test_sub_group_name');
+                    // $test_subgroups = get_array_from_lab_custome_table_with_all_conditions($selectedColumns,$whereCondition,'lab_report_authorized_tests','test_sub_group_id','test_order_by');
+                    $test_subgroups = DB::table('lab_report_authorized_tests')->select('test_sub_group_id','test_sub_group_name')->where(['service_master_code'=>$result['service_master_code'],'request_id'=>$new_req_id])->whereIn('test_code',$selectedTestCode)->orderBy('test_order_by')->groupBy('test_sub_group_id')->get()->toArray();
+                    
                 }
-                
-                if($testCode)
-                {
-                    $profileCondition = in_array(str_replace('/','',$result['test_code']),$selectedTestCode);
-                }
-                else
-                {
-                    $profileCondition = true;
-                }
-                if(true) {
-                
+                if($test_subgroups) {
+                    $sample_type = get_lab_sample_collection_cart_by_collection_order_id($result['collection_order_id'])->sample_type_name;
                 ?>
                 
                     <tr>
-                        <td><strong>Profile Name: {{get_service_master_code($result['service_master_code'])->service_name}}</strong></td>
+                        <td><strong>Profile Name: {{get_service_master_code($result['service_master_code'])->service_name}} - <i>{{$sample_type}}</i></strong>
+                    </td>
                     <tr>
                     <tr>
                         <td colspan="4">
@@ -285,12 +289,15 @@
                                 <tbody>
                                     <?php  $i=0; 
                                         foreach($test_subgroups as $test_subgroup){
-                                            $tests_obj_ary = DB::table('lab_report_authorized_tests')->select('test_code','test_result','test_remarks')->where(['service_master_code'=>$result['service_master_code'],'request_id'=>$new_req_id,'test_sub_group_id'=>$test_subgroup['test_sub_group_id']])->groupBy('test_code')->orderBy('test_order_by','ASC')->get();
+                                            $tests_obj_ary = DB::table('lab_report_authorized_tests')->select('test_code','test_result','test_remarks','level_first_id','level_second_id','level_third_id')->where(['service_master_code'=>$result['service_master_code'],'request_id'=>$new_req_id,'test_sub_group_id'=>$test_subgroup['test_sub_group_id']])->groupBy('test_code')->orderBy('test_order_by','ASC')->get();
                                             if(count($tests_obj_ary)>0)
                                             {
-                                                $tests = [];
+                                                $tests = [];$level_first = [];$level_second = [];$level_third = [];
                                                 foreach($tests_obj_ary as $tests_ary)
                                                 {
+                                                    $level_first[] =  $tests_ary->level_first_id;
+                                                    $level_second[] =  $tests_ary->level_second_id;
+                                                    $level_third[] =  $tests_ary->level_third_id;
                                                     $tests[] = [
                                                         'test_code' => $tests_ary->test_code,
                                                         'test_result' => $tests_ary->test_result,
@@ -321,7 +328,7 @@
                                                 <tbody>
                                                     <?php 
                                                         foreach($tests as $test){
-                                                        $checkTestCode = explode('_',$testCode);
+                                                        $checkTestCode = explode('_',str_replace('-','',$testCode));
                                                         // if(count($checkTestCode)>1)
                                                         if($testCode)
                                                         {
@@ -378,19 +385,86 @@
                                                             $lab_value_range_array = explode('-', $labTestDetail->normal_value_range);
                                                             $miniRange = $lab_value_range_array[0];
                                                             $maxRange = $lab_value_range_array[1];
+                                                            ##########################################################
+                                                            $x = trim($test['test_result']);
+                                                            $isOutOfRange = false; // default to false if no range provided
+
+                                                            // Only run comparisons if lab_value_range is not empty
+                                                            if (!empty($lab_value_range)) {
+                                                                $isOutOfRange = true; // assume out of range until proven otherwise
+                                                                $ranges = preg_split('/\s*or\s*/i', $lab_value_range);
+
+                                                                foreach ($ranges as $range) {
+                                                                    $range = trim($range);
+
+                                                                    // Case 1: Numeric ranges like 0.6-1.1 or 5 to 10
+                                                                    if (preg_match('/^(\d+\.?\d*)\s*(?:-|to)\s*(\d+\.?\d*)$/i', $range, $matches)) {
+                                                                        $min = floatval($matches[1]);
+                                                                        $max = floatval($matches[2]);
+
+                                                                        if (is_numeric($x) && floatval($x) >= $min && floatval($x) <= $max) {
+                                                                            $isOutOfRange = false;
+                                                                            break;
+                                                                        }
+                                                                    }
+                                                                    // Case 2: Inequality like >5, <=10
+                                                                    elseif (preg_match('/^(>=|<=|>|<)\s*(\d+\.?\d*)$/', $range, $matches)) {
+                                                                        $operator = $matches[1];
+                                                                        $value = floatval($matches[2]);
+
+                                                                        if (is_numeric($x)) {
+                                                                            $numX = floatval($x);
+                                                                            if (
+                                                                                ($operator === '>' && $numX > $value) ||
+                                                                                ($operator === '>=' && $numX >= $value) ||
+                                                                                ($operator === '<' && $numX < $value) ||
+                                                                                ($operator === '<=' && $numX <= $value)
+                                                                            ) {
+                                                                                $isOutOfRange = false;
+                                                                                break;
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                    // Case 3: String comparisons ONLY for positive/reactive/present
+                                                                    elseif (in_array(strtolower($x), ['positive', 'reactive', 'present']) &&
+                                                                            strcasecmp($x, $range) === 0) {
+                                                                        $isOutOfRange = false;
+                                                                        break;
+                                                                    }
+                                                                }
+                                                            }
                                                             
                                                         }
                                                     ?>
                                                     <tr>
                                                         <td width="30%"> {{get_lab_test_master_by_code($test['test_code'])->test_name}}</td>
                                                         <td width="45%">
-                                                            <span> {!! $test['test_result']!!}  {{$lab_test->lab_unit_name}} </span>
+                                                            <!-- <span> {!! $test['test_result']!!}  {{$lab_test->lab_unit_name}} </span> -->
+                                                            <span>
+                                                                <?php 
+                                                                    if(strtolower($test['test_result'])=='reactive' || strtolower($test['test_result'])=='positive' || strtolower($test['test_result'])=='present'){?>
+                                                                    <span style=" font-weight: bold;">{!! $test['test_result'] !!} </span>{{ $lab_test->lab_unit_name }}
+                                                                    
+                                                                <?php }else{?>
+                                                                @if($isOutOfRange)
+                                                                    <span style=" font-weight: bold;">{!! $test['test_result'] !!}</span>
+                                                                @else
+                                                                    {!! $test['test_result'] !!}
+                                                                @endif
+                                                                {{ $lab_test->lab_unit_name }}
+                                                                <?php }?>
+                                                            </span>
                                                         </td>
                                                         <td width="10%">
                                                             <small>  {{$test['test_remarks']}} </small>
                                                         </td>
                                                         <td width="15%">{{$lab_value_range}} {{$lab_test->lab_unit_name}}</td>
                                                     </tr>
+                                                    <?php if($lab_test->lab_method_name==true){?>
+                                                    <tr>
+                                                        <td colspan="4"><small style="font-size:10px">({{$lab_test->lab_method_name}})</small></td>
+                                                    </tr>
+                                                    <?php }?>
                                                     <?php  } $i++; } ?>
                                                 </tbody>
                                                 </table>
@@ -442,7 +516,8 @@
                         </tr>
                         <tr>
                             <td>
-                                <?php if($rows['level_first_id']){?>
+                                <?php 
+                                if ($rows['level_first_id']==$level_first[0] && $rows['level_first_id']==true) {?>
                                 <img src="{{url('members/signature/'.get_member_by_code($rows['level_first_id'])->member_signature)}}" width="150px">                   
                                 <br>
                                 <strong>Dr. {{get_member_by_code($rows['level_first_id'])->first_name.' '.get_member_by_code($rows['level_first_id'])->middle_name.' '.get_member_by_code($rows['level_first_id'])->last_name}} </strong><br>
@@ -453,7 +528,9 @@
                                 <?php } ?>
                             </td>
                             <td>
-                                <?php if($rows['level_second_id']){?>
+                                <?php
+                                
+                                if ($rows['level_second_id']==$level_second[0] && $rows['level_second_id']==true) {?>
                                     <img src="{{url('members/signature/'.get_member_by_code($rows['level_second_id'])->member_signature)}}" width="150px">
                                 <br>
                                 <strong>Dr. {{get_member_by_code($rows['level_second_id'])->first_name.' '.get_member_by_code($rows['level_second_id'])->middle_name.' '.get_member_by_code($rows['level_second_id'])->last_name}} </strong><br>
@@ -464,7 +541,8 @@
                                 <?php } ?>
                             </td>
                             <td>
-                                <?php if($rows['level_third_id']){?>
+                               
+                                <?php if ($rows['level_third_id']==$level_third[0] && $rows['level_third_id']==true) {?>
                                     <img src="{{url('members/signature/'.get_member_by_code($rows['level_third_id'])->member_signature)}}" width="150px">
                                 <br>
                                 <strong>Dr. {{get_member_by_code($rows['level_third_id'])->first_name.' '.get_member_by_code($rows['level_third_id'])->middle_name.' '.get_member_by_code($rows['level_third_id'])->last_name}} </strong><br>
@@ -482,6 +560,9 @@
                             <td>&nbsp;</td>
                             <td>&nbsp;</td>
                         </tr>
+                        <td colspan="4" align="center">
+                            <strong>***** End of Report *****</strong>
+                        </td>
                         <tr>
                             <td colspan="4" align="center">
                                 <img src="{{$qr_code_path}}"  style="height: 100px; width: auto; margin-top: 5px;">
@@ -494,7 +575,7 @@
                         </tr>     
                         <tr>
                             <td colspan="2">
-                                Report Checked By: <strong> {{strtoupper($rows['technician_name'])}} </strong>
+                                Report Filled By: <strong> {{strtoupper($rows['technician_name'])}} </strong>
                             </td>
                             
                             <td colspan="2" align="right">

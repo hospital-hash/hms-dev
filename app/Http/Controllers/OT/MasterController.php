@@ -408,6 +408,7 @@ class MasterController extends OTMasterController
         $page_data = get_current_page_data();
         $patientData = [];
         $results = [];
+        $results['ot_charge_post'] = [];
         if($post_data = $request->all())
         {
             $page_data['patient'] = get_ipd_consultation_row_by_ipid($post_data['ipid']);

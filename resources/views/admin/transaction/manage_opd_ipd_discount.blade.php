@@ -60,6 +60,7 @@
                                     <tr class="theade_tr_style">
                                         <th nowrap> UHID </th>
                                         <th nowrap> ID </th>
+                                        <th nowrap> Discount Type </th>
                                         <th nowrap> Discount (%) </th>
                                         <th nowrap> Discount (₹) </th>
                                         <th nowrap> Request By </th>
@@ -75,6 +76,7 @@
                                     <tr class="odd gradeX">
                                         <td nowrap>{{$hospitalDiscount->uhid}}</td>
                                         <td nowrap>{{$hospitalDiscount->opid_ipid}}</td>
+                                        <td nowrap>{{strtoupper($hospitalDiscount->service_name)}}</td>
                                         <td nowrap>{{$hospitalDiscount->discount_percent}}</td>
                                         <td nowrap>{{$hospitalDiscount->total_discount_amt}}</td>
                                         <td nowrap>{{$hospitalDiscount->created_by_name}}</td>

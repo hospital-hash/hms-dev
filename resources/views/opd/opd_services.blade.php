@@ -275,6 +275,7 @@
                                             <th colspan="2"> Billing Head </th>
                                             <th> Service Head </th>
                                             <th> Service </th>
+                                            <th> Code </th>
                                             <th> Doctor </th>
                                             <th> Quantity</th>
                                             <th> Charge </th>
@@ -291,14 +292,18 @@
                                             $company = DB::table('tpa_masters')->select('id','credit_compay')->where('id',$opd_cart->company_id)->first();
                                             $billing = DB::table('billing_head_masters')->select('id','name')->where('id',$opd_cart->billing_head_id)->first();
                                             $service_head = DB::table('service_heads')->select('id','name')->where('id',$opd_cart->service_head_id)->first();
-                                            $service_master = DB::table('service_masters')->select('id','service_name','source')->where('id',$opd_cart->service_master_id)->first();
+                                            $service_master = DB::table('service_masters')->select('id','service_name','source','sm_code')->where('id',$opd_cart->service_master_id)->first();
                                             $doctor = DB::table('members')->select('member_code','first_name','middle_name','last_name')->where('member_code',$opd_cart->doctor_code)->first();
+
+                                            // $socServiceRow = DB::table('soc_services')->select('code')->where(['company_id'=>$result->company_id,'billing_head_id'=>$opd_service_cart->billing_head_id,'service_head_id'=>$opd_service_cart->service_head_id,'service_master_id'=>$opd_service_cart->id,'ward_id'=>14])->first();
+                                    
                                         ?>
                                         <tr class="odd gradeX" <?php if($service_master->source=='OutSource'){?> style="color:red;" <?php } ?> >
                                             <td>{{$i++}}</td>
                                             <td colspan="2">{{$billing->name}}</td>
                                             <td>{{$service_head->name}}</td>
                                             <td>{{$service_master->service_name}} - {{$service_master->source}}</td>
+                                            <td>{{$service_master->sm_code}}</td>
                                             <td>Dr. {{$doctor->first_name.' '.$doctor->middle_name.' '.$doctor->last_name}}</td>
                                             <td>{{$opd_cart->qunatity}}</td>
                                             <td>{{$opd_cart->service_charge}}</td>
@@ -326,7 +331,7 @@
                                         </tr>
                                         <?php }?>
                                         <tr>
-                                            <td colspan="7"></td>
+                                            <td colspan="8"></td>
                                             <td>Total Amount</td>
                                             <td>
                                                 <input type="text" class="form-control total_cart_amt" id="total_cart_amt"  value="{{$total_amt}}" style="width: 86%; float:right;"  readonly>
@@ -334,14 +339,14 @@
                                             </td>
                                         </tr>
                                         <tr>
-                                            <td colspan="7"></td>
+                                            <td colspan="8"></td>
                                             <td>Discount Amount</td>
                                             <td>
                                                 <input type="text" class="form-control total_discount_amt" id="total_discount_amt"  value="{{$total_amt - $service_total_amt}}" style="width: 86%; float:right;"  readonly>
                                             </td>
                                         </tr>
                                         <tr>
-                                            <td colspan="7"></td>
+                                            <td colspan="8"></td>
                                             <td>Total Charge</td>
                                             <td>
                                                

@@ -28,6 +28,9 @@ use App\Models\OPD\{
     OPD_Service_cart,
     OPD_Service,
 };
+use App\Models\Pharmacy\{
+    Ph_intra_store_issue_to_patient_cart,
+};
 use DB;
 use DateTime;
 
@@ -753,6 +756,59 @@ class ReportController extends MasterIPDController
         else
         {
             return view('ipd/ipd_department_bed_occupancy_report',['results'=>$results,'page_data'=>$page_data]);
+        }
+    }
+
+    function intra_store_issue_report(Request $request)
+    {
+        $page_data = get_current_page_data();
+        $results = [];
+        $page_data['category'] = DB::table('ph_category_masters')->select('id','name')->where('status',1)->get();
+        $page_data['batch_item'] = DB::table('ph_grn_batches')->select('item_id','item_name')->where('status',1)->get();
+        $page_data['intra_store'] = DB::table('ph_intra_stores')->select('id','name')->where('status',null)->get();
+        if($post_data = $request->all())
+        {
+            $from_date = date("Y-m-d 00:00:00", strtotime($post_data['from_date']));
+            $to_date = date("Y-m-d 23:59:59", strtotime($post_data['to_date']));
+            $query = Ph_intra_store_issue_to_patient_cart::query();
+            if($post_data['item_id'] != '')
+            {
+                $query->where(['ph_intra_store_issue_to_patient_carts.item_name'=>$post_data['item_id']]);
+            }
+            if($post_data['store_id'] != '')
+            {
+                $query->where(['ph_intra_store_issue_to_patient_carts.store_id'=>$post_data['store_id']]);
+            }
+            // if(@$post_data['ip_id'] != '')
+            // {
+            //     $query->where(['ph_intra_store_issue_to_patient_carts.ip_id'=>@$post_data['ip_id']]);
+            // }
+            $results = $query
+            ->select('ph_intra_store_issue_to_patient_carts.id as cart_row_id','ph_intra_store_issue_to_patient_carts.receipt_no as cart_receipt_no','ph_intra_store_issue_to_patient_carts.item_id as cart_item_id','ph_intra_store_issue_to_patient_carts.batch_no as cart_batch_no','ph_intra_store_issue_to_patient_carts.loose_quantity as cart_loose_quantity','ph_intra_store_issue_to_patient_carts.sale_item_amount as cart_sale_item_amount','ph_intra_store_issue_to_patient_carts.discount_amount as cart_discount_amount','ph_intra_store_issue_to_patient_carts.item_unit as cart_item_unit','ph_intra_store_issue_to_patient_carts.store_name as cart_store_name','ph_intra_store_issue_to_patient_carts.ip_id as cart_ip_id','ph_intra_store_issue_to_patient_carts.uh_id as cart_uh_id','ph_intra_store_issue_to_patient_carts.item_name as cart_item_name','ph_intra_store_issue_to_patient_carts.item_type_name as cart_item_type_name','ph_intra_store_issue_to_patient_carts.ph_schdule_drug_name as cart_ph_schdule_drug_name','ph_intra_store_issue_to_patient_carts.item_unit as cart_item_unit','ph_intra_store_issue_to_patient_carts.batch_no as cart_batch_no','ph_intra_store_issue_to_patient_carts.exp_date as cart_exp_date',
+            'ph_intra_store_issue_to_patient_carts.sale_item_amount as cart_sale_item_amount','ph_intra_store_issue_to_patient_carts.discount_type_amt as cart_discount_type_amt','ph_intra_store_issue_to_patient_carts.discount_amount as cart_discount_amount',
+            'ph_intra_store_issue_to_patient_carts.created_at as pisitpc_created_at',
+            'ph_intra_store_issue_to_patient_carts.created_by_name as pisitpc_created_by_name',// select columns from ph_intra_store_issue_to_patient_carts table
+            'ph_item_masters.hns_code as item_hns_code','ph_item_masters.sgst as item_sgst','ph_item_masters.cgst as item_cgst', // select columns from ph_item_masters table
+            'ph_intra_store_batch_stocks.expiry_date as batch_expiry_date','ph_intra_store_batch_stocks.ptr as batch_ptr','ph_intra_store_batch_stocks.mrp as batch_mrp',  // select columns from ph_grn_batches table
+            "ph_intra_store_issue_to_patients.patient_name as issue_patient_name"   // select column form ph_intra_store_issue_to_patients tables
+            )
+            ->join('ph_item_masters','ph_intra_store_issue_to_patient_carts.item_id','=','ph_item_masters.id')
+            ->join('ph_intra_store_batch_stocks','ph_intra_store_issue_to_patient_carts.batch_id','=','ph_intra_store_batch_stocks.id')
+            ->join('ph_intra_store_issue_to_patients','ph_intra_store_issue_to_patient_carts.receipt_no','=','ph_intra_store_issue_to_patients.receipt_no')
+            // ->whereBetween('ph_intra_store_issue_to_patient_carts.created_at',[$from_date,$to_date])
+            ->when(!empty($post_data['ip_id']), function($q) use ($post_data) {
+                $q->where('ph_intra_store_issue_to_patient_carts.ip_id', $post_data['ip_id']);
+            }, function($q) use ($from_date, $to_date) {
+                $q->whereBetween('ph_intra_store_issue_to_patient_carts.created_at', [$from_date, $to_date]);
+            })
+            ->orderBy('ph_intra_store_issue_to_patient_carts.id','DESC')->get();
+            
+            return view('ipd/intra_store_issue_report',['page_data'=>$page_data,'results'=>$results,'post_data'=>$post_data]); 
+            
+        }
+        else
+        {
+            return view('ipd/intra_store_issue_report',['results'=>$results,'page_data'=>$page_data]);
         }
     }
 

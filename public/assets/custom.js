@@ -153,10 +153,10 @@ function get_danger_alert_msg(message)
 }
 // ###############################################################
 window.onload = function() {
-        document.getElementById("print_receipt").addEventListener("click", () => {
-            const invoice = this.document.getElementById("print_receipt");
-            html2pdf().from(invoice).save();
-        })
+        // document.getElementById("print_receipt").addEventListener("click", () => {
+        //     const invoice = this.document.getElementById("print_receipt");
+        //     html2pdf().from(invoice).save();
+        // })
     }
     //////////////////  script for excal function   ////////////////
 function excel_export_function($file_name) {
@@ -270,6 +270,7 @@ $('.uhid_patient').click(function() {
 ////// get users on key up
 $('.show_users').hide();
 $(document).on('keyup','.user_name',function(){
+    $('.show_users').show();
     const username = $(this).val();
     const url = $(this).attr('data-url');
     const source = $(this).attr('data-source');
@@ -390,6 +391,7 @@ $(document).ready(function() {
         var service_head_id = $(this).attr('data-service_head_id');
         var service_master_id = $(this).attr('data-service_master_id');
         var ward_id = $(this).attr('data-ward_id');
+        var serviceFor = $(this).attr('data-serviceFor');
         var service_charge = $(this).val();
         $.ajax({
             url: "/admin/modify-soc-service-charge",
@@ -401,6 +403,7 @@ $(document).ready(function() {
                 service_master_id:service_master_id,
                 ward_id: ward_id,
                 service_charge: service_charge,
+                serviceFor: serviceFor,
             },
             cache: false,
             success: function(response) {
@@ -541,7 +544,14 @@ $(document).ready(function() {
     }
     $(document).on('keyup','.opd_ipd_service_qty', function(){
         var type = $(this).attr('data-service_type');
-        var qty = $(this).val();
+        var qty = $(this).val().trim(); // Get the value and remove extra spaces
+        
+        // Ensure qty is a valid number
+        if (qty === "" || isNaN(qty)) {
+            qty = 0; // Default to 0 if input is invalid
+        } else {
+            qty = parseFloat(qty);
+        }
         if(type=='opd')
         {
             var hdn_opd_service_charge = $('#hidden_opd_service_charge').val();
@@ -560,6 +570,18 @@ $(document).ready(function() {
             $('#ipd_service_charge').val(hdn_ipd_service_charge);
             $('#net_ipd_service_charge').val(hdn_net_ipd_service_charge);
         }
+        if(type=='uhid')
+            {
+                var hdn_ipd_service_charge = parseFloat($('#hdn_ipd_service_charge').val()) || 0;
+                var hdn_net_ipd_service_charge = parseFloat($('#hdn_net_ipd_service_charge').val()) || 0;
+                console.log(qty+' - '+hdn_ipd_service_charge);
+                // Calculate total charges
+                var ipd_service_charge = qty * hdn_ipd_service_charge;
+                var net_ipd_service_charge = qty * hdn_net_ipd_service_charge;
+                console.log(hdn_ipd_service_charge+' - '+hdn_net_ipd_service_charge);
+                $('#ipd_service_charge').val(ipd_service_charge.toFixed(2)); // Keep 2 decimal places
+                $('#net_ipd_service_charge').val(net_ipd_service_charge.toFixed(2));
+            }
     })
     
     ///////////// script for show & hide other tables
@@ -738,6 +760,8 @@ $(document).ready(function() {
                     $('.guardian_name').val(json_decode_member_info.data.guardian_name);
                     $('.id_card_no').val(json_decode_member_info.other_data.id_card_no);
                     $('.patient_list').val(json_decode_member_info.patient_list);
+                    $('.ipd_cart_uhid').val($member_code);
+                    $('.ipd_company_id').val(json_decode_member_info.data.scheme_id);
                 }
             }
         });
@@ -1314,6 +1338,7 @@ $(document).ready(function() {
         $uhid = $('.cart_uhid').val();
         $opid = $('.opid').val();
         $ipid = $('.ipid').val();
+        $tempIpid = $('.tempIpid').val();
         $ip_ward = $('.ipd_patient_ward_master_id').val();
         $conslt_id = '';
         if ($opid == undefined && $ipid != '') {
@@ -1326,10 +1351,22 @@ $(document).ready(function() {
             $type = "OPD";
             $ward = '';
         }
+        if(($ipid == undefined && $ipid != '') && ($opid == undefined && $opid != ''))
+        {
+            $conslt_id = $tempIpid;
+            $type = "UHID";
+            $ward = '';
+        }
+        if($type=='UHID' && ($uhid == undefined || $uhid == ''))
+        {
+            get_warning_alert_msg('Kindly Select Patient First.');
+            return null;        
+        }
         get_service_master_by_name($service_name, $conslt_id, $type, $ward, $uhid);
     });
 
     function get_service_master_by_name($service_name, $conslt_id, $type, $ward, $uhid) {
+        console.log($type+' - '+$conslt_id+' - '+$uhid);
         $.ajax({
             url: '/jquery_controller/get_service_master_by_name',
             type: "get",
@@ -1449,6 +1486,7 @@ $(document).ready(function() {
     $(document).on("keyup", ".get_doctor_by_doctor_name", function() {
         $('.anesthesist_doctor_data').show();
         $('.asistant_doctor_data').show();
+        $('.doctor_list').show();
         const doctor_name = $(this).val();
         const source = $(this).attr('data-source');
         get_doctor_by_doctor_name(doctor_name, source);
@@ -1470,9 +1508,13 @@ $(document).ready(function() {
                     $(".anesthesist_doctor_data").html(response);
                 }
                 if(source=='asistant')
-                    {
-                        $(".asistant_doctor_data").html(response);
-                    }
+                {
+                    $(".asistant_doctor_data").html(response);
+                }
+                if(source=='account')
+                {
+                    $(".doctor_list").html(response);
+                }
             }
         });
     }
@@ -1930,7 +1972,6 @@ $(document).ready(function() {
             method: 'post',
             data: $(this).serialize(),
             success: function(ipd_service_data_response) {
-                // console.log(ipd_service_data_response);
                 var ipd_service_data_response_decode = jQuery.parseJSON(ipd_service_data_response);
                 if (ipd_service_data_response_decode.status == 200) {
                     get_success_alert_msg('Services added successfully.');

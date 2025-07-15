@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use DB;
 use Session;
+use Carbon\Carbon;
+
 error_reporting(0);
 class GlobalControllerforJquery extends Controller
 {
@@ -12,7 +14,25 @@ class GlobalControllerforJquery extends Controller
     {
         $output = '';
         $data = $request->all();
-        $items = DB::table('ph_item_masters')->select('id','name','unit','ph_category_id','item_code')->where('name','LIKE','%'.$data['item_name'].'%')->limit(20)->get();
+        if(@$data['itemFor']=='nursing_care')
+        {
+            // $items = DB::table('ph_grn_batches as pgb')->select('pim.id','pim.name','pim.unit','pim.ph_category_id','pim.item_code')->leftJoin('ph_item_masters as pim','pgb.item_id','=','pim.id')->where('pim.name','LIKE','%'.$data['item_name'].'%')->groupBy('pgb.item_id')->where('loose_qty','>',0)->limit(20)->get();
+            $currentYearMonth = Carbon::now()->format('Y-m');
+            $items = DB::table('ph_grn_batches as pgb')
+                ->select('pim.id','pim.name','pim.unit','pim.ph_category_id','pim.item_code','ph_generic_name')
+                ->leftJoin('ph_item_masters as pim','pgb.item_id','=','pim.id')
+                ->where('pim.name', 'LIKE', '%'.$data['item_name'].'%')
+                ->where('loose_qty', '>', 0)
+                ->whereRaw("pgb.expiry_date >= ?", [$currentYearMonth])
+                ->groupBy('pgb.item_id')
+                ->limit(20)
+                ->get();
+        }
+        else
+        {
+            $items = DB::table('ph_item_masters')->select('id','name','unit','ph_category_id','item_code','ph_generic_name')->where('name','LIKE','%'.$data['item_name'].'%')->limit(20)->get();
+        }
+       
         $output .= '
             <table class="table table-striped table-hover full-width" style="height: 200px; display: inline-block;  overflow: auto;">
             <thead>
@@ -34,6 +54,18 @@ class GlobalControllerforJquery extends Controller
                 $updateUrl = url('pharmacy/update-item-master/'.$item->item_code);
                 $output .= '
                         <a href="'.$updateUrl.'">'.@$item->name.'</a>';
+            }
+            if(@$data['itemFor']=='nursing_care')
+            {
+                $output .= '
+                        <a href="javascript:void(0)" class="get_item_row" 
+                        data-item_id="'.@$item->id.'" 
+                        data-itemFor="'.@$data['itemFor'].'" 
+                        data-item_name="'.@$item->name.'"
+                        data-generic_name="'.@$item->ph_generic_name.'"
+                        data-item_unit="'.@$item->unit.'"
+                        data-item_category="'.@get_ph_category_masters_by_id($item->ph_category_id)->name.'"
+                        >'.@$item->name.'</a>';
             }
             else
             {
@@ -318,29 +350,41 @@ class GlobalControllerforJquery extends Controller
     {
         $output = '';
         $data = $request->all();
-        $items = DB::table('service_masters')->where('service_name','LIKE','%'.$data['service_name'].'%')->limit(10)->get();
+        $items = DB::table('service_masters')->where('service_name','LIKE','%'.$data['service_name'].'%')->limit(10)->where(['status'=>1])->get();
         if($data['type']=='OPD')
         {
-            $output .= '
-            <ul style="list-style-type: none;">';
-            foreach($items as $item){
-            $output .= '
-                    <li>
-                        <a href="javascript:void(0)" id="get_soc_services_by_service_master_id" class="get_soc_services_by_service_master_id" 
-                        data-service_id="'.$item->id.'" 
-                        data-service_name="'.$item->service_name.'"
-                        data-service_head_id="'.$item->service_head_id.'"
-                        data-opid="'.$data['conslt_id'].'"
-                        data-uhid="'.$data['uhid'].'"
-                    >'.$item->service_name.'</a>
-                    </li>';
+            if (!empty($items) && count($items) > 0) {
+                $output .= '<ul style="list-style-type: none; height:150px; overflow-y: scroll;">';
+            
+                foreach ($items as $item) {
+                    $output .= '
+                        <li>
+                            <a href="javascript:void(0)" 
+                               id="get_soc_services_by_service_master_id" 
+                               class="get_soc_services_by_service_master_id" 
+                               data-service_id="' . htmlspecialchars($item->id) . '" 
+                               data-service_name="' . htmlspecialchars($item->service_name) . '"
+                               data-service_head_id="' . htmlspecialchars($item->service_head_id) . '"
+                               data-opid="' . htmlspecialchars($data['conslt_id']) . '"
+                               data-uhid="' . htmlspecialchars($data['uhid']) . '"
+                               data-type="' . htmlspecialchars($data['type']) . '">
+                               ' . htmlspecialchars($item->service_name) . '
+                            </a>
+                        </li>';
+                }
+            
+                $output .= '</ul>';
+            } else {
+                $output .= '<ul style="list-style-type: none; height:20px;">
+                                <li>No Data Found</li>
+                            </ul>';
             }
-            $output .= '    </ul>';
+            
         }
-        if($data['type']=='IPD')
+        if($data['type']=='IPD' || $data['type']=='UHID')
         {
-            $output .= '
-            <ul style="list-style-type: none;">';
+            if (!empty($items) && count($items) > 0) {
+                $output .= '<ul style="list-style-type: none; height:150px; overflow-y: scroll;">';
             foreach($items as $item){
             $output .= '
                     <li>
@@ -349,12 +393,20 @@ class GlobalControllerforJquery extends Controller
                         data-service_name="'.$item->service_name.'"
                         data-service_head_id="'.$item->service_head_id.'"
                         data-ipid="'.$data['conslt_id'].'"
+                        data-uhid="'.$data['uhid'].'"
+                        data-type="'.$data['type'].'"
                         data-sub_ward_id="'.$data['ward'].'"
                     >'.$item->service_name.'</a>
                     </li>';
             }
             $output .= '    </ul>';
+            } else {
+                $output .= '<ul style="list-style-type: none; height:20px;">
+                                <li>No Data Found</li>
+                            </ul>';
+            }
         }
+        
         
         
         echo $output;
@@ -421,7 +473,17 @@ class GlobalControllerforJquery extends Controller
             $('.item_category').val(item_category);
             $('.show_items').hide();
             $('.show_items_name').hide();
-            get_batch_by_item($item_id,$item_name,itemFor);
+            if(itemFor=='nursing_care')
+            {
+                var generic_name = $(this).attr('data-generic_name');
+                $('.generic_name').val(generic_name);
+                // do nothing
+            }
+            else
+            {
+                get_batch_by_item($item_id,$item_name,itemFor);
+            }
+            
         })
         function get_batch_by_item($item_id,$item_name,itemFor='')
         {
@@ -527,12 +589,14 @@ class GlobalControllerforJquery extends Controller
         $service_head_id = $(this).attr("data-service_head_id");
         $service_master_name = $(this).attr("data-service_name");
         $ipid = $(this).attr('data-ipid');
+        $uhid = $(this).attr('data-uhid');
+        $type = $(this).attr('data-type');
         $sub_ward_id = $(this).attr('data-sub_ward_id');
         $('.service_id').val($service_master_id);
         $('.service_name').val($service_master_name);
-        get_ipd_service_details($service_master_id, $service_head_id, $service_master_name, $ipid,$sub_ward_id);
+        get_ipd_service_details($service_master_id, $service_head_id, $service_master_name, $ipid,$sub_ward_id,$uhid,$type);
         });
-        function get_ipd_service_details($service_master_id, $service_head_id, $service_master_name, $ipid,$sub_ward_id)
+        function get_ipd_service_details($service_master_id, $service_head_id, $service_master_name, $ipid,$sub_ward_id,$uhid,$type)
         {
             $.ajax({
                 url: '/ipd/get_ipd_service_details',
@@ -542,7 +606,9 @@ class GlobalControllerforJquery extends Controller
                     service_head_id :$service_head_id,
                     service_master_name: $service_master_name,
                     ipid : $ipid,
-                    sub_ward_id: $sub_ward_id
+                    sub_ward_id: $sub_ward_id,
+                    uhid:$uhid,
+                    type:$type,
                 },
                 cache: false,
                 success: function(return_response){

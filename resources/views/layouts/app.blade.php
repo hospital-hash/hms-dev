@@ -68,34 +68,66 @@
 				<!-- start header menu -->
 				<div class="top-menu">
 					<ul class="nav navbar-nav pull-right">
-					    <li class="dropdown dropdown-extended dropdown-notification" id="header_notification_bar">
+						<li class="dropdown dropdown-extended dropdown-notification" id="header_notification_bar">
+							<a class="dropdown-toggle" data-bs-toggle="dropdown" data-hover="dropdown"
+								data-close-others="true">
+								<i class="fa fa-bell-o"></i>
+								<!-- <span class="badge headerBadgeColor1"> 6 </span> -->
+							</a>
+							<ul class="dropdown-menu">
+								<li class="external">
+									<h3><span class="bold">Notifications</span></h3>
+									<!-- <span class="notification-label purple-bgcolor">New 6</span> -->
+								</li>
+								<li>
+									<ul class="dropdown-menu-list small-slimscroll-style" data-handle-color="#637283">
+										<li>
+											<a href="javascript:;">
+												<span class="time"> {{($pendingComplains) ? $pendingComplains : 0}}</span>
+												<span class="details">
+													<span class="notification-icon circle deepPink-bgcolor"><i
+															class="fa fa-check"></i></span>
+													Complain </span>
+											</a>
+										</li>
+										<?php
+											$nursings = DB::table('nursing_care_ipd_pharmacies as ncip')
+											->select('ncip.order_no','ncip.ph_issue_by_name','ncip.uid')
+											->join('ipd_consultations as ic','ncip.ipid','=','ic.ip_id')
+											->join('nursing_care_sub_ward_rights as ncswr','ncswr.sub_ward_id','=','ic.sub_ward_id')
+											->where(['ncip.status'=>1,'ncswr.user_id'=>Auth()->User()->id])
+											->get();
+											if ($nursings->count() > 0) {
+												foreach($nursings as $nursing){
+										?>
+										<li>
+											<a href="{{url('pharmacy/transaction/sale/issue-to-patient/'.$type.'/'.$nursing->uid)}}">
+												<span class="time">{{$nursing->order_no}}</span>
+												<span class="details">
+													<span class="notification-icon circle purple-bgcolor"><i
+															class="fa fa-user o"></i></span>
+														{{$nursing->ph_issue_by_name}} Issue This Order.
+													</span>
+											</a>
+										</li>
+										<?php } } ?>
+										
+									</ul>
+								</li>
+							</ul>
+						</li>
+
+
+
+					    <!-- <li class="dropdown dropdown-extended dropdown-notification" id="header_notification_bar">
 							<a class="dropdown-toggle" href="{{url('complain/transaction/my-complain')}}">
 								<i class="fa fa-bell-o"></i>
 								<span class="badge headerBadgeColor1"> {{$pendingComplains}} </span>
 							</a>
 							<ul class="dropdown-menu">
-								<!-- <li class="external">
-									<h3><span class="bold">Notifications</span></h3>
-									<span class="notification-label purple-bgcolor">New 6</span>
-								</li> -->
-								<!-- <li>
-									<ul class="dropdown-menu-list small-slimscroll-style" data-handle-color="#637283">
-										<li>
-											<a href="javascript:;">
-												<span class="time">just now</span>
-												<span class="details">
-													<span class="notification-icon circle deepPink-bgcolor"><i
-															class="fa fa-check"></i></span>
-													Congratulations!. </span>
-											</a>
-										</li>
-									</ul>
-									<div class="dropdown-menu-footer">
-										<a href="javascript:void(0)"> All notifications </a>
-									</div>
-								</li> -->
+								
 							</ul>
-						</li>
+						</li> -->
 						<!-- start language menu -->
 						<!-- <li class="dropdown language-switch">
 							<a class="dropdown-toggle" href="{{url('main-dashboard')}}"> Main Dashboard 
@@ -296,9 +328,10 @@
                                 </thead>
                                 <tbody class="opd_table_response_data">
                                     <?php 
-										$opidConsultations = DB::table('opd_consultations')
-										                    ->select('created_at','member_code','op_id','first_name','middle_name','last_name','doctor_id','company_id','consultation_id')
-										                    ->where('created_at','>', $start_date)->where('created_at','<', $end_date)->where('consultation_type','internal')->get();
+										$opidConsultations = DB::table('opd_consultations as oc')
+										                    ->select('oc.created_at','member_code','op_id','first_name','middle_name','last_name','doctor_id','company_id','consultation_id','tm.credit_compay')
+															->leftJoin('tpa_masters as tm','oc.company_id','tm.id')
+										                    ->where('oc.created_at','>', $start_date)->where('oc.created_at','<', $end_date)->where('oc.consultation_type','internal')->get();
 										
                                         $i=1; 
                                         if(count($opidConsultations)>0)
@@ -306,7 +339,7 @@
                                             foreach($opidConsultations as $opdRow)
                                             {
                                                 // $opdMember = DB::table('members')->select('member_code','first_name','middle_name','last_name')->where(['member_code'=>@$opdRow->doctor_id])->first();
-        										$opdCompany = DB::table('tpa_masters')->select('id','credit_compay')->where(['id'=>$opdRow->company_id])->first();
+        										// $opdCompany = DB::table('tpa_masters')->select('id','credit_compay')->where(['id'=>$opdRow->company_id])->first();
         								// 		$consult = DB::table('consultation_types')->select('id','name')->where(['id'=>$opdRow->consultation_id])->first();
                                         
                                     ?>
@@ -316,11 +349,8 @@
                                         <td nowrap>{{@$opdRow->member_code}}</td>
                                         <td nowrap>{{@$opdRow->op_id}}</td>
 										<td nowrap>{{@$opdRow->first_name.' '.@$opdRow->middle_name.' '.@$opdRow->last_name}}</td>
-										<!--<td nowrap>Dr. {{$opdMember->first_name.' '.$opdMember->middle_name.' '.$opdMember->last_name}}</td>-->
-										<td nowrap>{{$opdCompany->credit_compay}}</td>
-										<!--<td nowrap>{{$consult->name}}</td>-->
-										
-                                    </tr>
+										<td nowrap>{{@$opdRow->credit_compay}}</td>
+									</tr>
                                     <?php } }else{?>
                                     <tr>
                                         <td colspan="11"><span>No Data Added Yet!!!</span></td>

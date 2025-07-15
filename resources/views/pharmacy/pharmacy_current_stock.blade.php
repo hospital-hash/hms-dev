@@ -59,13 +59,12 @@
                                         <th nowrap> Batch</th>
                                         <th nowrap> Unit </th>
                                         <th nowrap> Formula Name </th>
-                                        <!-- <th nowrap> Expiry </th> -->
+                                        <th nowrap> Expiry </th>
                                         <th nowrap> MRP </th>
                                         <th nowrap> PTR </th>
                                         <th nowrap> Loose Qty</th>
                                         <th nowrap> MRP (Loose) </th>
                                         <th nowrap> PTR (Loose)</th>
-                                        <th nowrap> Last Purchase Date</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -73,15 +72,16 @@
                                         $j=1; 
                                         $totalMrp=0; $totalPtr=0;$totalLooseQty=0;
                                         foreach($results as $result){
+                                        if($result->loose_qty>0){
                                         $totalMrp += $result->batch_mrp;
                                         $totalPtr += $result->batch_ptr;
-                                        $totalLooseQty += $result->closing_quantity;
-                                        $packQty = $result->closing_quantity / $result->batch_unit;
+                                        $totalLooseQty += $result->loose_qty;
+                                        $packQty = $result->loose_qty / $result->batch_unit;
                                         $mrpLoose = $packQty * $result->batch_mrp;
                                         $ptrLoose = $packQty * $result->batch_ptr;
                                         $totalMrpLoose += $mrpLoose;
                                         $totalPtrLoose += $ptrLoose;
-                                        $last_purchase = DB::table('ph_grn_purchase_carts')->select('id','created_at')->where(['item_id'=>$result->batch_item_id,'batch_no'=>$result->batch_batch_no])->orderBy('id','desc')->first();
+                                        
                                     ?>
                                     <tr>
                                         <td nowrap>{{$j++}}</td>
@@ -98,17 +98,16 @@
                                                 // print_r($formulas);
                                             ?>
                                         </td>
-                                        <!-- <td nowrap>{{$result->expiry_date}}</td> -->
-                                        <td nowrap><span style="float:right;"><strong>{{number_format($result->batch_mrp,2)}}</strong></span></td>
+                                        <td nowrap>{{$result->expiry_date}}</td>
+                                        <td nowrap><span style="float:right;"><strong>{{$result->batch_mrp}}</strong></span></td>
                                         <td nowrap><span style="float:right;"><strong>{{number_format($result->batch_ptr,2)}}</strong></span></td>
-                                        <td nowrap><span style="float:right;"><strong>{{number_format($result->closing_quantity,2)}}</strong></span></td>
+                                        <td nowrap><span style="float:right;"><strong>{{number_format($result->loose_qty,2)}}</strong></span></td>
                                         <td nowrap><span style="float:right;"><strong>{{number_format($mrpLoose,2)}}</strong></span></td>
                                         <td nowrap><span style="float:right;"><strong>{{number_format($ptrLoose,2)}}</strong></span></td>
-                                        <td nowrap>{{$last_purchase->created_at}}</td>
                                     </tr>
-                                    <?php  }?>
+                                    <?php } }?>
                                     <tr>
-                                        <td colspan="4"></td>
+                                        <td colspan="5"></td>
                                         <th>Total</th>
                                         <th><span class="td_align_right">{{number_format(@$totalMrp,2)}}</span> </th>
                                         <th><span class="td_align_right">{{number_format(@$totalPtr,2)}}</span> </th>

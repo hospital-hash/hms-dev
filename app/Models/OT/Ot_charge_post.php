@@ -8,4 +8,6 @@ use Illuminate\Database\Eloquent\Model;
 class Ot_charge_post extends Model
 {
     use HasFactory;
+
+    
 }

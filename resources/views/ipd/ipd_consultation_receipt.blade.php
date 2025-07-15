@@ -117,7 +117,7 @@
         </tr>
         <tr>
             <td width="25%">Package Name</td>
-            <td width="25%">: No Package</td>
+            <td width="25%">: {{$result->package_status}}</td>
             <td width="25%">Type</td>
             <td width="25%">: {{get_ipd_patient_types_row_by_id($result->patient_type)->name}}</td>
         </tr>

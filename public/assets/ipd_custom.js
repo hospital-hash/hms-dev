@@ -89,6 +89,7 @@ $(document).ready(function() {
             }
         });
     }
+    
     //////////  close search for table rows    //////////
     //###########################################//    
     //////////  script for ipd payment  ///////////
@@ -499,6 +500,16 @@ $(document).ready(function() {
 })
 
 
+$('.package_status').hide();
+// document.getElementById('patient_type').addEventListener('change', () => {
+//     const patient_type = event.target.value;
+//     if(patient_type==1)
+//     {
+//         $('.package_status').show();
+//         document.getElementById('package_status').required = true;
+//     }
+// });
+
 $(document).on('click','#storeIpdDiagnosisDataIntoSession', function(){
     const diagnosticId = $('#final_diagnosis_id').val();
     const post_url = $(this).attr('data-url');
@@ -626,6 +637,12 @@ $(document).on('keyup','#ipd_tds_in_amount', function(){
         $('#ipd_tds_percent').val(ipd_tds_percent);
         $('.ipd_net_payable_amount').val(ipd_pay_amount-ipd_tds_amount);
     }
+})
+ 
+$('.surgical_package_form_details').hide();
+$(document).on("click", "#estimate_surgical_package_btn", function(){
+    $('.ipdServiceData').hide();
+    $('.surgical_package_form_details').show();
 })
 /////////////////   global function goes here   ///////////////
 

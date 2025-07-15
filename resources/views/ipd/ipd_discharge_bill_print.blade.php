@@ -56,11 +56,26 @@ foreach($tpa_tracker_service_carts as $tpa_tracker_service_cart)
 {
     $tpa_tracker_cart_total_amount += $tpa_tracker_service_cart->ipd_service_charge;
 }
+$tpa_tracker_ot_carts = DB::table('mediclaim_tpa_tracker_service_carts')->select('ipd_service_charge')->where(['ipid'=>$result->ip_id,'service_type'=>'ot','service_by'=>'ipd'])->get();
+foreach($tpa_tracker_ot_carts as $tpa_tracker_ot_cart)
+{
+    $tpa_tracker_cart_total_amount += $tpa_tracker_ot_cart->ipd_service_charge;
+}
 $tpa_tracker_pharmacy_carts = DB::table('mediclaim_tpa_tracker_phamacy_carts')->select('sale_item_amount')->where(['ipid'=>$result->ip_id,'service_by'=>'ipd'])->get();
 
 foreach($tpa_tracker_pharmacy_carts as $tpa_tracker_pharmacy_cart)
 {
     $tpa_tracker_cart_total_amount += $tpa_tracker_pharmacy_cart->sale_item_amount;
+}
+// print_r($result);
+$companyDetail = DB::table('tpa_masters')->where(['id'=>$result->company_id])->first();
+if($companyDetail->dependent==true)
+{
+    $companyId = $companyDetail->dependent;
+}
+else
+{
+    $companyId = $result->company_id;
 }
 ##########  mediclaim transaction close here  ##########
 
@@ -170,7 +185,6 @@ foreach($tpa_tracker_pharmacy_carts as $tpa_tracker_pharmacy_cart)
             
             $service_carts = DB::table('ipd_service_carts')->where(['uhid'=>$uhid, 'ipid'=>$ipid,'billing_head_id'=>$service->billing_head_id])->where('status','!=',6)->where('cancellation_receipt_no',null)->get();
             if(count($service_carts)>0){
-            
         ?>
       
         <tr>
@@ -189,7 +203,12 @@ foreach($tpa_tracker_pharmacy_carts as $tpa_tracker_pharmacy_cart)
                         <?php 
                             $j=1; 
                             foreach($service_carts as $service_cart)
-                            {
+                            { 
+                                $serviceMaster = DB::table('service_masters')->select('id')->where(['sm_code'=>$service_cart->service_master_id])->first();
+                                $socServiceRow = DB::table('soc_services')->select('code')->where(['company_id'=>$companyId,'billing_head_id'=>$service_cart->billing_head_id,'service_head_id'=>$service_cart->service_head_id,'service_master_id'=>$serviceMaster->id,'ward_id'=>$service_cart->ward_master_id])->first();
+                                
+                            // echo $result->company_id.' '.$service_cart->billing_head_id.' '.$service_cart->service_head_id.' '.$serviceMaster->id.' '.$service_cart->ward_master_id;
+                            // echo "<br>";
                             $schemeDiscountAmt = $service_cart->service_charge - $service_cart->ipd_service_charge;
                             $totalSchemeDiscount += $schemeDiscountAmt;
                             $total_charge += $service_cart->service_charge;
@@ -205,7 +224,7 @@ foreach($tpa_tracker_pharmacy_carts as $tpa_tracker_pharmacy_cart)
                         <tr>
                             <th style="width:10%">{{$j++}}</th>
                             <td style="width:10%">{{date("d-M-Y", strtotime(substr($service_cart->created_at,0,10)))}}</td>
-                            <td style="width:10%">{{$service_cart->service_master_id}}</td>
+                            <td style="width:10%">{{($socServiceRow->code!='') ? $socServiceRow->code : $service_cart->service_master_id}}</td>
                             <td style="width:30%">
                                 {{get_service_master_code($service_cart->service_master_id)->service_name}}
                                 <?php 
@@ -393,9 +412,10 @@ foreach($tpa_tracker_pharmacy_carts as $tpa_tracker_pharmacy_cart)
                 //$totalNetCharge =  $tpa_tracker_cart_total_amount + $totalPackageChargeAfterDiscount;
                 $totalNetCharge = $totalNetCharge;
             }
+           
             $total_tds_credit_amount = $total_tds_credit_amount;;
             $patientBalanceAMount = $totalPaidAmount - $totalRefundAmount;
-            $totalDueAmount = $totalNetCharge  + $totalRefundAmount - $totalPaidAmount;
+            $totalDueAmount = $totalNetCharge  + $totalRefundAmount - $totalPaidAmount - $totalWriteOfAmount;
             // if($totalNetCharge > $tpa_tracker_approved_amount)
             // {
             //     $totalDueAmount = $totalNetCharge  + $totalRefundAmount - $totalPaidAmount;
@@ -408,12 +428,26 @@ foreach($tpa_tracker_pharmacy_carts as $tpa_tracker_pharmacy_cart)
         }
         else
         {
-            $totalNetCharge = $totalNetCharge;
+            if($finalAmountForTpa > $totalNetCharge)
+            {
+                $totalNetCharge = $finalAmountForTpa;
+             }
+            else
+            {
+                $totalNetCharge =  $totalNetCharge;
+            }
+            //totalNetCharge = $totalNetCharge;
             $total_tds_credit_amount = $total_tds_credit_amount;
             $totalPaidAmount = $ipdTransaction_credit;
             $totalRefundAmount = $ipdTransaction_debit;
             $patientBalanceAMount = $totalPaidAmount - $totalRefundAmount;
             $totalDueAmount = round($totalNetCharge) - round($patientBalanceAMount) - round($totalWriteOfAmount);
+        }
+
+        if ($totalDueAmount >= -5 && $totalDueAmount < 0) {
+            $totalDueAmount = 0;
+        } else {
+            $totalDueAmount = $totalDueAmount;
         }
         // if($totalNetCharge > ($totalPackageChargeAfterDiscount + $tpa_tracker_cart_total_amount))
         // {
@@ -444,7 +478,7 @@ foreach($tpa_tracker_pharmacy_carts as $tpa_tracker_pharmacy_cart)
         <tr>
             <td width="70%"><strong></td>
             <td width="20%" align="right"><strong>Package Inclusions</strong></td>
-            <td width="10%">: <span style="float:right">{{round($totalPackageChargeAfterDiscount,2)}}.00</span></td>
+            <td width="10%">: <span style="float:right">{{round($totalPackageCharge,2)}}.00</span></td>
         </tr>
         <tr>
             <td width="70%"><strong></td>
@@ -467,7 +501,7 @@ foreach($tpa_tracker_pharmacy_carts as $tpa_tracker_pharmacy_cart)
         <tr>
             <td width="70%"><strong></td>
             <td width="20%" align="right"><strong>Total Discount</strong></td>
-            <td width="10%">: <span style="float:right">{{number_format($totalHospitalDiscount + $totalPharmacyDiscountAmt)}}.00</span></td>
+            <td width="10%">: <span style="float:right">{{number_format($totalHospitalDiscount + $totalPharmacyDiscountAmt + $totalPackageDiscount)}}.00</span></td>
         </tr>
         <tr>
             <td width="70%"><strong></td>

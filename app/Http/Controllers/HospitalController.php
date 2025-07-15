@@ -283,12 +283,14 @@ class HospitalController extends Controller
         // get ipd transaction debit amount
         $ipdTransaction_debit = DB::table('ipd_transactions')->select('debit_amount','uhid','ipid')->where(['uhid'=>$uhid,'ipid'=>$ipid,'transaction_type'=>'debit','reason'=>'Refund Balance','status'=>1])->sum('debit_amount');
         // get ipd transaction details
-        $ipd_trxns= DB::table('ipd_transactions')->select('reason','debit_amount','tds_percnet','credit_amount')->where(['ipid'=>$ipid,'uhid'=>$uhid,'status'=>1])->get();
+        $ipd_trxns= DB::table('ipd_transactions')->select('reason','debit_amount','tds_percnet','credit_amount','payment_mode')->where(['ipid'=>$ipid,'uhid'=>$uhid,'status'=>1])->get();
         ########## get package exclution results
         // tpa bill service cart
         $tpa_tracker_service_carts = DB::table('mediclaim_tpa_tracker_service_carts')->select('ipd_service_charge')->where(['ipid'=>$result->ip_id,'service_type'=>'service','service_by'=>'ipd'])->get();
         // tpa bill pharmacy cart
         $tpa_tracker_pharmacy_carts = DB::table('mediclaim_tpa_tracker_phamacy_carts')->select('sale_item_amount')->where(['ipid'=>$result->ip_id,'service_by'=>'ipd'])->get();
+
+        $tpa_tracker_ot_carts = DB::table('mediclaim_tpa_tracker_service_carts')->select('ipd_service_charge')->where(['ipid'=>$result->ip_id,'service_type'=>'ot','service_by'=>'ipd'])->get();
 
         $tpa_tracker_cart_total_amount = 0;
         foreach($tpa_tracker_service_carts as $tpa_tracker_service_cart)
@@ -299,15 +301,25 @@ class HospitalController extends Controller
         {
             $tpa_tracker_cart_total_amount += $tpa_tracker_pharmacy_cart->sale_item_amount;
         }
+        foreach($tpa_tracker_ot_carts as $tpa_tracker_ot_cart)
+        {
+            $tpa_tracker_cart_total_amount += $tpa_tracker_ot_cart->ipd_service_charge;
+        }
         // loop for ipd transactions
-        $total_refund_amt = 0;
+        $total_refund_amt = 0; $totalCashAmount = 0;
         foreach($ipd_trxns as $ipd_trxn)
         {
+            if($ipd_trxn->payment_mode=='Cash')
+            {
+                $totalCashAmount += $ipd_trxn->credit_amount;
+            }
             $refund_amt = ($ipd_trxn->reason=='Refund Balance') ?  $ipd_trxn->debit_amount : 0;
             $tds_credit_amount = ($ipd_trxn->credit_amount * $ipd_trxn->tds_percnet)/100;
-
-            $total_refund_amt += $refund_amt;
-            $total_tds_credit_amount += $tds_credit_amount;            
+             
+             $total_refund_amt += (float) $refund_amt;
+             $total_tds_credit_amount += (float) $tds_credit_amount;
+            #$total_refund_amt += $refund_amt;
+            #$total_tds_credit_amount += $tds_credit_amount;            
         }
         // loop for ipd pharmacy transaction
         $totalPhAmt = 0; $totalPharamcyDiscount = 0; $total_pharmacy_implant_charge=0;
@@ -317,7 +329,9 @@ class HospitalController extends Controller
             $totalPhAmt += $ph_intra_store_issue_to_patient_cart->sale_item_amount;
             if($ph_intra_store_issue_to_patient_cart->discount_type=='percent')
             {
-                $ipdPhdiscountAmt = ($ph_intra_store_issue_to_patient_cart->sale_item_amount * $ph_intra_store_issue_to_patient_cart->discount_type_amt)/100;
+                $ipdPhdiscountAmt = ((float) $ph_intra_store_issue_to_patient_cart->sale_item_amount * (float) $ph_intra_store_issue_to_patient_cart->discount_type_amt) / 100;
+
+                #$ipdPhdiscountAmt = ($ph_intra_store_issue_to_patient_cart->sale_item_amount * $ph_intra_store_issue_to_patient_cart->discount_type_amt)/100;
                 $totalPharamcyDiscount += $ipdPhdiscountAmt;
             }
             ///////////  calculate pharmacy implant charges
@@ -372,6 +386,8 @@ class HospitalController extends Controller
         }
         
         ################  final ipd billing information ###############
+        $tpa_tracker_approved_amount = preg_replace('/[^0-9]/', '',$tpa_tracker_approved_amount);
+
         $total_tds_credit_amount = $total_tds_credit_amount;
         $totalWriteOfAmount = $result->write_of_amount;
         $totalPackageCharge = $totalPackageCharge;
@@ -445,7 +461,7 @@ class HospitalController extends Controller
             }
             $total_tds_credit_amount = $total_tds_credit_amount;;
             $patientBalanceAMount = $totalPaidAmount - $totalRefundAmount;
-            $totalDueAmount = $totalNetCharge  + $totalRefundAmount - $totalPaidAmount;
+            $totalDueAmount = $totalNetCharge  + $totalRefundAmount - $totalPaidAmount - $totalWriteOfAmount;
             // if($totalNetCharge > $tpa_tracker_approved_amount)
             // {
             //     $totalDueAmount = $totalNetCharge  + $totalRefundAmount - $totalPaidAmount;
@@ -457,11 +473,26 @@ class HospitalController extends Controller
         }
         else
         {
-            $totalNetCharge = $totalNetCharge;
+            // new condition added by sandeep sir 01/22/2025 for hospital this condition will be not added in tpa
+            if($finalAmountForTpa > $totalNetCharge)
+            {
+                $totalNetCharge = $finalAmountForTpa;
+             }
+            else
+            {
+                $totalNetCharge =  $totalNetCharge;
+            }
+            //$totalNetCharge = $totalNetCharge;
             $totalPaidAmount = $ipdTransaction_credit;
             $totalRefundAmount = $ipdTransaction_debit;
             $patientBalanceAMount = $totalPaidAmount - $totalRefundAmount;
             $totalDueAmount = round($totalNetCharge) - round($patientBalanceAMount) - round($totalWriteOfAmount);
+        }
+        // 11/02/2023/ new condition add as per sandeep sir as per requirement 2023 patient excel list: KAN-13
+        if ($totalDueAmount >= -5 && $totalDueAmount < 0) {
+            $totalDueAmount = 0;
+        } else {
+            $totalDueAmount = $totalDueAmount;
         }
         // if($totalNetCharge > ($totalPackageChargeAfterDiscount + $tpa_tracker_cart_total_amount))
         // {
@@ -499,6 +530,7 @@ class HospitalController extends Controller
             'totalPackageChargeAfterDiscount' => round($totalPackageChargeAfterDiscount),
             'write_of_amount'=> round($totalWriteOfAmount),
             'totaltdsamount' => round($total_tds_credit_amount),
+            'totalCashAmount' => round($totalCashAmount),
         ];
         return $response;
     }
@@ -932,7 +964,15 @@ class HospitalController extends Controller
         $hospital_due_amount = $total_charge - ($total_discount_amt + ($ipd_transaction_credit[0]->total_credit_amount - $ipd_transaction_debit[0]->total_debit_amount) - $total_tds_credit_amount);
         $pharmacy_due_amount = $total_pharmacy_bill[0]->total_net_amount - $result->ipd_pharmacy_discount_amount;
         // $totalDueAmount = $net_due_amount - $totalWriteOfAmount;
-        
+        $net_due_amount = $hospital_due_amount + $pharmacy_due_amount - $totalWriteOfAmount;
+        if($net_due_amount>0)
+        {
+            $net_due_amount = $net_due_amount;
+        }
+        else
+        {
+            $net_due_amount = '0.00';
+        } 
         $totalDueAmount = $net_due_amount - $totalWriteOfAmount;
         if($totalDueAmount>0)
         {

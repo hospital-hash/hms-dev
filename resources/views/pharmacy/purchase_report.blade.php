@@ -200,9 +200,9 @@
                                                             <td nowrap>
                                                                 <span style="float:right">{{$grn_cart->exp_date}}</span></td>
                                                             <td nowrap>
-                                                                <span style="float:right">{{round($grn_cart->item_mrp,2)}}</span></td>
+                                                                <span style="float:right">{{$grn_cart->item_mrp}}</span></td>
                                                             <td nowrap>
-                                                                <span style="float:right">{{round($grn_cart->item_sale_rs,2)}}</span></td>
+                                                                <span style="float:right">{{$grn_cart->item_sale_rs}}</span></td>
                                                             <td nowrap>
                                                                 <span style="float:right">{{round($grn_cart->item_grn_qty,2)}}</span></td>
                                                             <td nowrap>

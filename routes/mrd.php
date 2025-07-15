@@ -6,6 +6,7 @@ use App\Http\Controllers\MRD\Transaction\Admission;
 use App\Http\Controllers\MRD\MasterController;
 use App\Http\Controllers\MRD\Transaction\Discharge;
 use App\Http\Controllers\MRD\ReportController;
+use App\Http\Controllers\MRD\NursingMasterController;
 
 Route::group(['middleware' => 'auth'], function () {
     Route::group(['prefix'=>'mrd'],function (){
@@ -26,6 +27,12 @@ Route::group(['middleware' => 'auth'], function () {
                 Route::get('/edit-flnal-diagnostic/{id}', [MasterController::class, 'UpdatefinalDiagnostic'])->name('/edit-flnal-diagnostic/{id}');
                 Route::post('/update-flnal-diagnostic/{id}', [MasterController::class, 'UpdatefinalDiagnostic'])->name('/update-flnal-diagnostic/{id}'); 
                 Route::get('/delete-flnal-diagnostic/{id}', [MasterController::class, 'deleteFinalDiagnostic'])->name('/delete-flnal-diagnostic/{id}');
+
+                Route::group(['prefix'=>'nursing'],function (){
+                    Route::get('/sub-ward-wise-right', [NursingMasterController::class, 'subWardWiseRight'])->name('/sub-ward-wise-right'); 
+                    Route::get('/ipd-sub-wards', [NursingMasterController::class, 'ipdSubWards'])->name('/ipd-sub-wards'); 
+                    Route::post('/store-sub-ward-wise-right', [NursingMasterController::class, 'storeSubWardWiseRight'])->name('/store-sub-ward-wise-right'); 
+                });  
             }); 
         Route::group(['prefix'=>'transaction'],function (){
             Route::group(['prefix'=>'admission'],function (){
@@ -39,6 +46,15 @@ Route::group(['middleware' => 'auth'], function () {
                 Route::get('/nursing-admission-assessment', [Admission::class, 'nursing_admission_assessment'])->name('/nursing-admission-assessment');
 
                 Route::get('/initial-assessment-sheet', [Admission::class, 'initial_assessment_sheet'])->name('/initial-assessment-sheet');
+                Route::get('/nursing-care', [Admission::class, 'nursing_care'])->name('/nursing-care');
+                Route::get('/nursing-care/{apptNo}', [Admission::class, 'nursing_care'])->name('/nursing-care');
+                Route::post('/nursing-care/{apptNo}', [Admission::class, 'nursing_care'])->name('/nursing-care');
+
+                Route::get('/store-nursing-care-session', [Admission::class, 'store_nursing_care_session'])->name('/store-nursing-care-session');
+
+                Route::get('/{uuid}/nursing-care-invoice', [Admission::class, 'nursing_care_invoice'])->name('/{uuid}/nursing-care-invoice');
+
+                Route::get('/nursing-patients', [Admission::class, 'nursingPatients'])->name('/nursing-patients');
             }); 
             Route::group(['prefix'=>'discharge'],function (){
                 ##########  route for discharge process
@@ -62,6 +78,19 @@ Route::group(['middleware' => 'auth'], function () {
             }); 
         }); 
         Route::group(['prefix'=>'reports'],function (){
+            Route::group(['prefix'=>'admission'], function(){
+                Route::get('/nursing-care-vital', [ReportController::class, 'nursing_care_vital'])->name('/nursing-care-vital');
+                Route::post('/nursing-care-vital', [ReportController::class, 'nursing_care_vital'])->name('/nursing-care-vital');
+
+                Route::get('/nursing-care-pharmacy', [ReportController::class, 'nursing_care_pharmacy'])->name('/nursing-care-pharmacy');
+                Route::post('/nursing-care-pharmacy', [ReportController::class, 'nursing_care_pharmacy'])->name('/nursing-care-pharmacy');
+
+                Route::get('/nursing-care-issue-to-patient', [ReportController::class, 'nursing_care_issue_to_patient'])->name('/nursing-care-issue-to-patient');
+                Route::post('/nursing-care-issue-to-patient', [ReportController::class, 'nursing_care_issue_to_patient'])->name('/nursing-care-issue-to-patient');
+
+                Route::get('/ph-issue-to-nursing', [ReportController::class, 'ph_issue_to_nursing'])->name('/ph-issue-to-nursing');
+                Route::post('/ph-issue-to-nursing', [ReportController::class, 'ph_issue_to_nursing'])->name('/ph-issue-to-nursing');
+            });
             Route::get('/icd-code-report', [ReportController::class, 'icd_code_report'])->name('/icd-code-report');
             Route::post('/icd-code-report', [ReportController::class, 'icd_code_report'])->name('/icd-code-report');
 
@@ -70,6 +99,9 @@ Route::group(['middleware' => 'auth'], function () {
 
             Route::get('/death-report', [ReportController::class, 'death_report'])->name('/death-report');
             Route::post('/death-report', [ReportController::class, 'death_report'])->name('/death-report');
+
+            Route::get('/nursing-care', [ReportController::class, 'nursing_care'])->name('/nursing-care');
+            Route::post('/nursing-care', [ReportController::class, 'nursing_care'])->name('/nursing-care');
         });
        
               

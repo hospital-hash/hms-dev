@@ -881,6 +881,7 @@ class TransactionController extends MasterLaboratoryController
         $new_req_id = str_replace('_','/',$request_id); 
         $rows = Lab_report::where(['request_id'=>$new_req_id,'timestamp'=>$timestamp])->first();
         $results = DB::table('lab_report_tests')->where(['request_id'=>$new_req_id,'receipt_no'=>$rows->receipt_no,'service_head_id'=>$rows->service_head_id])->groupBy('service_master_code')->get();
+        
         return view('laboratory/lab_report_invoice',['results'=>$results,'rows'=>$rows,'page_data'=>$page_data,'new_req_id'=>$new_req_id,'testCode'=>$testCode]);
     }
     ##########  functions for lab report authorized ##########
@@ -1163,7 +1164,7 @@ class TransactionController extends MasterLaboratoryController
                 'technician_name'=>$rows->technician_name,
                 'receipt_no'=>$rows->receipt_no,
                 ]; 
-            $results_data = DB::table('lab_report_authorized_tests')->select('request_id','ipid_opid','service_order_id','collection_order_id','service_master_code','test_code','age')->where(['request_id'=>$new_req_id,'receipt_no'=>$rows['receipt_no'],'service_head_id'=>$rows['service_head_id']])->groupBy('service_master_code')->get()->toArray();
+            $results_data = DB::table('lab_report_authorized_tests')->select('request_id','ipid_opid','service_order_id','collection_order_id','service_master_code','test_code','age','created_at')->where(['request_id'=>$new_req_id,'receipt_no'=>$rows['receipt_no'],'service_head_id'=>$rows['service_head_id']])->groupBy('service_master_code')->get()->toArray();
             foreach($results_data as $result)
             {
                 $results[] = [
@@ -1174,6 +1175,7 @@ class TransactionController extends MasterLaboratoryController
                 'service_master_code'=>$result->service_master_code,
                 'test_code'=>$result->test_code,
                 'age'=>$result->age,
+                'created_at'=>$result->created_at,
                 ];    
             }
             
@@ -1186,6 +1188,7 @@ class TransactionController extends MasterLaboratoryController
             $rows = $archiveRow['rows'];
             $results = $archiveRow['results'];
         }
+        // dd($results);
         return view('laboratory/user_lab_invoice',['results'=>$results,'rows'=>$rows,'page_data'=>$page_data,'new_req_id'=>$new_req_id,'testCode'=>$testCode]);
     }
     function old_print_report_authorized(Request $request,$request_id,$timestamp,$testCode="")

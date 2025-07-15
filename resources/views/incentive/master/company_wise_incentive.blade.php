@@ -36,24 +36,6 @@
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        <!-- <tr class="odd gradeX">
-                                            <td>1</td>
-                                            <td>{{$page_data['row']->credit_compay}}</td>
-                                            <td>Hospital 
-                                                <small style="float:right; color:#0d6efd">if check then hospital Incentive Active</small>
-                                            </td>
-                                            <td>
-                                                <input type="hidden" name="incentive_for[]" value="hospital">
-                                                <input type="checkbox" name="hospital_service_0" 
-                                                <?php 
-                                                    // if(count($page_data['incentives'])>0)
-                                                    // {
-                                                    //     if($page_data['incentives'][0]->incentive_for=='hospital' && $page_data['incentives'][0]->permission_status=='1'){echo "checked";}
-                                                    // }
-                                                ?>
-                                                value="1">
-                                            </td>
-                                        </tr> -->
                                         <input type="hidden" name="incentive_for[]" value="hospital">
                                         <input type="hidden" name="hospital_service_0" >
                                         <tr class="odd gradeX">

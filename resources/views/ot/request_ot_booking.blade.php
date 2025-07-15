@@ -1,7 +1,6 @@
 @extends('layouts/app')
 
 @section('body_container')
-
 <div class="page-content-wrapper">
     <div class="page-content">
         <div class="page-bar">
@@ -13,14 +12,74 @@
                 window.open("{{ session('other_url') }}", "_blank");
             </script>
         @endif
-        <form method="post" action="<?php if(@$id){?> {{url('ot/transaction/'.$id.'/update-request-ot-booking/'.$timestamps)}} <?php }else{ ?> {{url('ot/transaction/store-ot-request-booking')}} <?php }?>" enctype='multipart/form-data'>
+        @if(count($results['ipdPackages'])>0)
+        <div class="row">
+            <div class="col-md-12 col-sm-12">
+                <div class="card card-box">
+                    <div class="card-body " id="bar-parent10">
+                        <div class="form-group row">
+                            <label class="col-lg-10 col-md-10 control-label">
+                            </label>
+                            <div class="col-lg-2 col-md-2">
+                            <!-- <a href="javascript:void(0)" style="float:right" class="btn btn-info m-r-20">IPD Packages</a> -->
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="table-scrollable" id="sale_print_receipt">
+                        <table class="table table-striped table-hover full-width">
+                            <thead>
+                                <tr class="theade_tr_style" style="font-size: 12px;">
+                                    <th nowrap> Sr No    </th>
+                                    <th nowrap> UHID  </th>
+                                    <th nowrap> IPID  </th>
+                                    <th nowrap> Applicable Date	  </th>
+                                    <th nowrap> End Date </th>
+                                    <th nowrap> Department Name	</th>
+                                    <th nowrap> Bill Head   </th>
+                                    <th nowrap> Package  </th>
+                                    <th nowrap> User  </th>
+                                    <th nowrap> Created At  </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php 
+                                    $i=1; 
+                                    foreach(@$results['ipdPackages'] as $ipdPackage)
+                                    {        
+                                ?>
+                                <tr>
+                                    <td nowrap>{{$i++}}</td>
+                                    <td nowrap>{{$ipdPackage->uhid}}</td>
+                                    <td nowrap><a href="{{url('ot/transaction/request-ot-booking/'.$ipdPackage->id)}}">{{$ipdPackage->ipid}}</a></td>
+                                    <td nowrap>{{$ipdPackage->applicable_date}}</td>
+                                    <td nowrap>{{$ipdPackage->end_date}}</td>
+                                    <td nowrap>{{$ipdPackage->department_name}}</td>
+                                    <td nowrap>{{$ipdPackage->billing_head_master_name}}</td>
+                                    <td nowrap>{{$ipdPackage->mediclaim_surgical_package_name}}</td>
+                                    <td nowrap>{{$ipdPackage->created_by_name}}</td>
+                                    <td nowrap>{{$ipdPackage->created_at}}</td>
+                                </tr>
+                                <?php } ?>
+                                
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        @endif
+        <form method="post" action="<?php $packageId = $results['ipdPackage']->id; if(@$id){?> {{url('ot/transaction/'.$id.'/update-request-ot-booking/'.$timestamps)}} <?php }else{ ?> {{url('ot/transaction/store-ot-request-booking/'.$packageId)}} <?php }?>" enctype='multipart/form-data' id="{{$results['ipdPackage']->id}}">
             @csrf
-            <div class="row">
+            <div class="row" >
                 <?php error_reporting(0);?>
                 <div class="col-md-12 col-sm-12">
                     <div class="card card-box">
                         <div class="card-body " id="bar-parent10">
                             <div class="form-group row">
+                                <?php if(!$results['ipdPackage']){
+                                      $code = "OT";
+                                ?>
                                 <label class="col-lg-2 col-md-2 control-label">Patient Type  
                                 </label>
                                 <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
@@ -32,6 +91,7 @@
                                         <option value="general" @if($results['rows']->patient_type=='general') selected @endif>General Patient</option>
                                     </select>
                                 </div>
+                                <?php }else{ $code = "PACKAGE";}?>
                                 <label class="col-lg-2 col-md-2 control-label">Schedule Date/Time  
                                 </label>
                                 <div class="col-lg-2 col-md-2">
@@ -41,7 +101,7 @@
                                 <label class="col-lg-2 col-md-2 control-label">Schedule Number  
                                 </label>
                                 <div class="col-lg-2 col-md-2">
-                                    <input type="text" class="form-control schedule_number" name="schedule_number"  id="schedule_number" readonly required="required" value="<?php if(@$results['rows']->schedule_no){echo @$results['rows']->schedule_no;}else{echo get_today_order_id('OT','ot_request_ot_bookings');}?>" autocomplete="off">
+                                    <input type="text" class="form-control schedule_number" name="schedule_number"  id="schedule_number" readonly required="required" value="<?php if(@$results['rows']->schedule_no){echo @$results['rows']->schedule_no;}else{echo get_today_order_id($code,'ot_request_ot_bookings');}?>" autocomplete="off">
                                 </div>
                             </div>
 
@@ -49,15 +109,15 @@
                                 <label class="col-lg-2 col-md-2 control-label">UHID  
                                 </label>
                                 <div class="col-lg-2 col-md-2">
-                                    <input type="text" class="form-control uhid" name="uhid"  id="uhid" readonly required="required" value="{{$results['rows']->uhid}}" autocomplete="off">
+                                    <input type="text" class="form-control uhid" name="uhid"  id="uhid" readonly required="required" value="{{($results['rows']->uhid) ? $results['rows']->uhid : $results['ipdPackage']['ipdConsultationByIpid']->member_code}}" autocomplete="off">
                                 </div>
                                 <label class="col-lg-2 col-md-2 control-label">ID  </label>
                                 <div class="col-lg-2 col-md-2">
-                                    <input type="text" class="form-control ipid_opid" name="ipid_opid" id="ipid_opid" value="{{$results['rows']->ipid_opid}}">
+                                    <input type="text" class="form-control ipid_opid" name="ipid_opid" id="ipid_opid" value="{{($results['rows']->ipid_opid) ? $results['rows']->ipid_opid : $results['ipdPackage']['ipdConsultationByIpid']->ip_id}}">
                                 </div>
                                 <label class="col-lg-2 col-md-2 control-label">DOA</label>
                                 <div class="col-lg-2 col-md-2">
-                                    <input type="text" class="form-control doa" value="{{$results['rows']->doa}}" id="doa" readonly>
+                                    <input type="text" class="form-control doa" value="{{($results['rows']->doa) ? $results['rows']->doa : $results['ipdPackage']['ipdConsultationByIpid']->created_at}}" id="doa" readonly>
                                 </div>
                                 
                             </div>
@@ -65,29 +125,32 @@
                                 
                                 <label class="col-lg-2 col-md-2 control-label">Patient  </label>
                                 <div class="col-lg-2 col-md-2">
-                                    <input type="text" class="form-control patient_name" name="patient_name"  id="patient_name" readonly value="{{$results['rows']->patient_name}}">
+                                    <input type="text" class="form-control patient_name" name="patient_name"  id="patient_name" readonly value="{{($results['rows']->patient_name) ? $results['rows']->patient_name : $results['ipdPackage']['ipdConsultationByIpid']->patient_full_name}}">
                                 </div>
                                 <label class="col-lg-2 col-md-2 control-label">Age  </label>
                                 <div class="col-lg-2 col-md-2">
-                                    <input type="text" class="form-control age" name="age"  id="age" readonly value="{{$results['rows']->age_gender}}">
+                                    <input type="text" class="form-control age" name="age"  id="age" readonly value="{{($results['rows']->age_gender) ? $results['rows']->age_gender : $results['ipdPackage']['ipdConsultationByIpid']->age}}">
                                 </div>
                                 <label class="col-lg-2 col-md-2 control-label">Company </label>
                                 <div class="col-lg-2 col-md-2">
-                                    <input type="text" class="form-control company_name" name="company_name" id="company_name" readonly value="{{$results['rows']->company_name}}">
+                                    <input type="text" class="form-control company_name" name="company_name" id="company_name" readonly value="{{($results['rows']->company_name) ? $results['rows']->company_name : $results['ipdPackage']['ipdConsultationByIpid']->company_name}}">
                                 </div>
                             </div>
                             <div class="form-group row">
                                 <label class="col-lg-2 col-md-2 control-label">Doctor </label>
                                 <div class="col-lg-2 col-md-2">
-                                    <input type="text" class="form-control doctor_name" id="doctor_name" name="doctor_name" readonly value="{{$results['rows']->doctor_name}}">
+                                    <input type="text" class="form-control doctor_name" id="doctor_name" name="doctor_name" readonly value="{{($results['rows']->doctor_name) ? $results['rows']->doctor_name : $results['ipdPackage']['ipdConsultationByIpid']->company_name}}">
                                 </div>
                                 <label class="col-lg-2 col-md-2 control-label">Department/Unit </label>
                                 <div class="col-lg-2 col-md-2">
-                                    <input type="text" class="form-control department_unit" id="department_unit" name="department_unit" readonly value="{{$results['rows']->department_name}}">
+                                    <input type="text" class="form-control department_unit" id="department_unit" name="department_unit" readonly value="{{($results['rows']->department_name) ? $results['rows']->department_name : $results['ipdPackage']['ipdConsultationByIpid']->department_name}}">
                                 </div>
                                 <label class="col-lg-2 col-md-2 control-label">Ward/Bed </label>
                                 <div class="col-lg-2 col-md-2">
-                                    <input type="text" class="form-control ward_bed" name="ward_bed" id="ward_bed" readonly value="{{$results['rows']->sub_ward_name.' / '.$results['rows']->bed_name}}">
+                                    
+                                    <input type="text" class="form-control ward_bed" name="ward_bed" id="ward_bed" readonly value="<?php if($results['rows']->sub_ward_name){?>{{$results['rows']->sub_ward_name.' / '.$results['rows']->bed_name}} 
+                                    <?php }else{?>{{$results['ipdPackage']['ipdConsultationByIpid']['subWard']->name}} / {{$results['ipdPackage']['ipdConsultationByIpid']->bed_name}}<?php }?> ">
+                                    
                                 </div>
                                 
                             </div> 
@@ -96,7 +159,7 @@
                                 
                                 <label class="col-lg-2 col-md-2 control-label">Address  </label>
                                 <div class="col-lg-10 col-md-2">
-                                    <textarea class="form-control address" name="address"  id="address" readonly>{{$results['rows']->address}}</textarea>
+                                    <textarea class="form-control address" name="address"  id="address" readonly>{{($results['rows']->address) ? $results['rows']->address : $results['ipdPackage']['ipdConsultationByIpid']->local_address}}</textarea>
                                 </div>
                                 
                             </div>
@@ -129,7 +192,15 @@
                         <option value="{{$ot_master->id}}" @if($results['rows']->ot_type==$ot_master->id) selected @endif>{{$ot_master->name}}</option>
                         @endforeach
                     </select>
-                </div>                
+                </div>   
+                <label class="col-lg-2 col-md-2 control-label">Pac Type <span style="color:red;">*</sapn> </label>
+                <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
+                    <select class="select_class" id="pac_type" name="pac_type" required>
+                        <option value="">~~Select One~~</option>
+                        <option value="Under-LA" @if($results['rows']->pac_type=='Under-LA') selected @endif>Under LA</option>
+                        <option value="FIT" @if($results['rows']->pac_type=='FIT') selected @endif>FIT</option>
+                    </select>
+                </div>              
             </div>
             <div style="width: 100%; padding:10px; border: 1px solid #ccc; display:none;" id="labour_room">
                 <div class="form-group row">
@@ -230,6 +301,7 @@
             </div>
 
             <div class="form-group row">
+                
                 <label class="col-lg-2 col-md-2 control-label">Surgery <span style="color:red;">*</sapn></label>
                 <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
                      <label for="Major">Major</label>&nbsp;&nbsp;<input type="radio" name="surgery" required value="Major" id="Major" @if($results['rows']->surgery=="Major") checked @endif>
@@ -244,7 +316,16 @@
             </div>
             
             <div class="row">
-                
+                <?php if($results['ipdPackage']){?>
+                    <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
+                        <label>Package </label>
+                        <input type="text" readonly value="{{$results['ipdPackage']->mediclaim_surgical_package_name}}" class="form-control">
+                    </div>
+                    <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
+                        <label>Package Price</label>
+                        <input type="text" readonly value="{{$results['ipdPackage']->package_price}}" class="form-control">
+                    </div>
+                <?php }else{?>
                 <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
                     <label>Surgery Type <span class="required_asterisk">*</span></label>
                     <!-- <select class="select_class service_head_id" name="service_head_id" id="service_head_id" data-url="{{url('opd/get_service_masters_by_service_head_id')}}">
@@ -262,35 +343,36 @@
                         <option value="{{@$service_head->id}}" @if($results['rows']->service_head_id==$service_head->id) selected @endif >{{$service_head->name}}</option>
                         <?php //}?>
                     </select> -->
-                    <input type="text" name="soc_service_head_by_name" id="soc_service_head_by_name" data-sources="ot" class="form-control soc_service_head_by_name" required autocomplete="off">
-                    <input type="hidden" name="service_head_id" id="soc_service_head_id" class="form-control soc_service_head_id" required>
+                    <input type="text" name="soc_service_head_by_name" id="soc_service_head_by_name" data-sources="ot" class="form-control soc_service_head_by_name" required autocomplete="off" value="{{$results['rows']->service_head_name}}">
+                    <input type="hidden" name="service_head_id" id="soc_service_head_id" class="form-control soc_service_head_id" required value="{{$results['rows']->service_head_id}}">
                     <span class="soc_service_head_data"></span>
                 </div>
                 <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
                     <label>Surgery <span class="required_asterisk">*</span></label>
-                    <!-- <select class="select_class service_master_id" id="service_master_id" required name="service_master_id">
-                    @if($results['rows']->service_master_code)
-                    <option value="{{$results['rows']->service_master_code}}" selected>{{$results['rows']->service_master_name}}</option>
-                    @else
-                    <option value="">All</option>
-                    @endif
-                    <?php 
-                        // if(@$post_data['service_head_id'] != null)
-                        // {
-                        //     $service_masters = DB::table('service_masters')->where(['status'=>1,'service_head_id'=>@$post_data['service_head_id']])->get();
-                        // }
-                        // else
-                        // {
-                        //     // $service_masters = DB::table('service_masters')->where('status',1)->get();
-                        // }
-                        // foreach($service_masters as $service_masters){?>
-                    <option value="{{@$service_masters->sm_code}}" <?php if(@$post_data['service_master_id']==@$service_masters->sm_code){echo 'selected';}?> >{{$service_masters->service_name}}</option>
-                    <?php //}?>
-                </select> -->
-                <input type="text" name="soc_service_master_by_name_or_service_head_id" id="soc_service_master_by_name_or_service_head_id" data-sources="ot" class="form-control soc_service_master_by_name_or_service_head_id" required autocomplete="off">
-                <input type="hidden" name="service_master_id" id="service_master_id" class="form-control service_master_id" required>
-                <span class="soc_service_master_data"></span>
+                        <!-- <select class="select_class service_master_id" id="service_master_id" required name="service_master_id">
+                        @if($results['rows']->service_master_code)
+                        <option value="{{$results['rows']->service_master_code}}" selected>{{$results['rows']->service_master_name}}</option>
+                        @else
+                        <option value="">All</option>
+                        @endif
+                        <?php 
+                            // if(@$post_data['service_head_id'] != null)
+                            // {
+                            //     $service_masters = DB::table('service_masters')->where(['status'=>1,'service_head_id'=>@$post_data['service_head_id']])->get();
+                            // }
+                            // else
+                            // {
+                            //     // $service_masters = DB::table('service_masters')->where('status',1)->get();
+                            // }
+                            // foreach($service_masters as $service_masters){?>
+                        <option value="{{@$service_masters->sm_code}}" <?php if(@$post_data['service_master_id']==@$service_masters->sm_code){echo 'selected';}?> >{{$service_masters->service_name}}</option>
+                        <?php //}?>
+                    </select> -->
+                    <input type="text" name="soc_service_master_by_name_or_service_head_id" id="soc_service_master_by_name_or_service_head_id" data-sources="ot" class="form-control soc_service_master_by_name_or_service_head_id" required autocomplete="off" value="{{$results['rows']->service_master_name}}">
+                    <input type="hidden" name="service_master_id" id="service_master_id" class="form-control service_master_id" required value="{{$results['rows']->service_master_code}}">
+                    <span class="soc_service_master_data"></span>
                 </div>
+                <?php }?>
                 <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
                     <label>Name of the Surgeon <span class="required_asterisk">*</span></label>
                     <select class="select_class searchWithDropDown" id="surgon_doctor_code" name="surgon_doctor_code" required>
@@ -351,7 +433,11 @@
                         <option value="General" @if($results['rows']->anesthesia=="General") selected @endif>General</option>
                         <option value="Local" @if($results['rows']->anesthesia=="Local") selected @endif>Local</option>
                         <option value="Spinal" @if($results['rows']->anesthesia=="Spinal") selected @endif>Spinal</option>
-                        <option value="Other" @if($results['rows']->anesthesia=="Other") selected @endif>Other</option>
+                        
+                        <option value="NORA" @if($results['rows']->anesthesia=="NORA") selected @endif>NORA</option>
+                        <option value="CNB" @if($results['rows']->anesthesia=="CNB") selected @endif>CNB</option>
+                        <option value="NGA+CNB" @if($results['rows']->anesthesia=="GA+CNB") selected @endif>GA+CNB</option>
+                        <option value="MAC" @if($results['rows']->anesthesia=="MAC") selected @endif>MAC</option>
                     </select>
                 </div>
                 <div class="col-lg-3 col-md-3 col-sm-3 col-xs-3">
@@ -395,7 +481,9 @@
                                     foreach($anesthesia_data as $anesthesia_key => $anesthesia){
                                 ?>
                                 <tr class="odd gradeX">
-                                    <td>{{++$ane}}</td>
+                                    <td>
+                                        <!-- {{++$ane}} -->
+                                    </td>
                                     <td>{{$anesthesia['anesthesia']}}</td>
                                     <td>
                                     <input type="hidden" name="anesthesia[]" value="{{$anesthesia['anesthesia']}}">
@@ -426,7 +514,9 @@
                                     foreach($anesthesist_doctor_code_data as $anesthesist_doctor_code_key => $anesthesist_doctor_code){
                                 ?>
                                 <tr class="odd gradeX">
-                                    <td>{{++$adc}}</td>
+                                    <td>
+                                        <!-- {{++$adc}} -->
+                                    </td>
                                     <td>
                                         {{get_member_by_code($anesthesist_doctor_code['anesthesist_doctor_code'])->first_name}}
                                         {{get_member_by_code($anesthesist_doctor_code['anesthesist_doctor_code'])->middle_name}}
@@ -461,7 +551,9 @@
                                     foreach($equipment_id_data as $equipment_id_key => $equipment_id){
                                 ?>
                                 <tr class="odd gradeX">
-                                    <td>{{++$adc}}</td>
+                                    <td>
+                                        <!-- {{++$adc}} -->
+                                    </td>
                                     <td>
                                         {{get_ot_ot_equipment_by_id($equipment_id['equipment_id'])->name}}
                                         
@@ -494,7 +586,7 @@
             <div class="row">
                 
                 <div class="col-lg-3 col-md-3 col-sm-3 col-xs-3">
-                    <label>Assistant Surgeon</label>
+                    <label>Second Surgeon</label>
                     <!-- <select class="select_class" id="asistant_surgeon_doctor_code"  data-url="{{url('ot/ot-asistant-surgeon-doctor-code-session-data')}}" data-send_type="add">
                         <option value="">~~ Select One ~~</option>
                         @foreach($results['doctor'] as $surgen_doctor)
@@ -557,7 +649,9 @@
                                     foreach($asistant_surgeon_doctor_code_data as $asistant_surgeon_doctor_code_key => $asistant_surgeon_doctor_code){
                                 ?>
                                 <tr class="odd gradeX">
-                                    <td>{{++$ane}}</td>
+                                    <td>
+                                        <!-- {{++$ane}} -->
+                                    </td>
                                     <td>{{get_member_by_code($asistant_surgeon_doctor_code['asistant_surgeon_doctor_code'])->first_name}} {{get_member_by_code($asistant_surgeon_doctor_code['asistant_surgeon_doctor_code'])->middle_name}} {{get_member_by_code($asistant_surgeon_doctor_code['asistant_surgeon_doctor_code'])->last_name}}</td>
                                     <td>
                                     <input type="hidden" name="asistant_surgeon_doctor_code[]" value="{{$asistant_surgeon_doctor_code['asistant_surgeon_doctor_code']}}">
@@ -588,7 +682,9 @@
                                     foreach($surub_nurse_user_id_data as $surub_nurse_user_id_key => $surub_nurse_user_id){
                                 ?>
                                 <tr class="odd gradeX">
-                                    <td>{{++$ane}}</td>
+                                    <td>
+                                        <!-- {{++$ane}} -->
+                                    </td>
                                     <td>{{get_user_by_id($surub_nurse_user_id['surub_nurse_user_id'])->name}} </td>
                                     <td>
                                     <input type="hidden" name="surub_nurse_user_id[]" value="{{$surub_nurse_user_id['surub_nurse_user_id']}}">
@@ -619,7 +715,9 @@
                                     foreach($circulatory_user_id_data as $circulatory_user_id_key => $circulatory_user_id){
                                 ?>
                                 <tr class="odd gradeX">
-                                    <td>{{++$ane}}</td>
+                                    <td>
+                                        <!-- {{++$ane}} -->
+                                    </td>
                                     <td>{{get_user_by_id($circulatory_user_id['circulatory_user_id'])->name}} </td>
                                     <td>
                                     <input type="hidden" name="circulatory_user_id[]" value="{{$circulatory_user_id['circulatory_user_id']}}">
@@ -650,7 +748,9 @@
                                     foreach($technical_user_id_data as $technical_user_id_key => $technical_user_id){
                                 ?>
                                 <tr class="odd gradeX">
-                                    <td>{{++$ane}}</td>
+                                    <td>
+                                        <!-- {{++$ane}} -->
+                                    </td>
                                     <td>{{get_user_by_id($technical_user_id['technical_user_id'])->name}} </td>
                                     <td>
                                     <input type="hidden" name="technical_user_id[]" value="{{$technical_user_id['technical_user_id']}}">
@@ -681,7 +781,7 @@
                 </div>
             </div>
         </form>
-        <form method="post" action="{{url('ot/transaction/request-ot-booking')}}"  enctype='multipart/form-data' autocomplete="off">
+        <!-- <form method="post" action="{{url('ot/transaction/request-ot-booking')}}"  enctype='multipart/form-data' autocomplete="off">
             @csrf
                 <br>
                 <div class="form-group row">
@@ -699,7 +799,7 @@
                 <button type="submit" class="btn btn-info m-r-20">Search</button>
                 </div>
             </div>
-        </form><br>
+        </form><br> -->
         <div class="table-scrollable" id="sale_print_receipt">
         <table class="table table-striped table-hover full-width"  id="excel_export_data">
             <thead>
@@ -759,4 +859,23 @@
     </div>
     
 </div>
+
+<script>
+        // Pass the Laravel variable to JavaScript
+        var dynamicId = "{{$results['ipdPackage']->id }}";
+
+        // JavaScript code to scroll to the section
+            if (dynamicId) {
+                // Check if the section with the dynamicId exists
+                var target = document.getElementById(dynamicId);
+                if (target) {
+                    // Scroll to the section smoothly
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+                // Adjust scroll position by a little bit (offset by 50px or any desired value)
+                //window.scrollBy(0, -50); // Adjust -50 to whatever suits you (positive would scroll down)
+                }
+            }
+       
+    </script>
 @endsection()

@@ -1,7 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-
+use App\Http\Controllers\HR_Payroll\ReportController;
 ##########################################################################################
 ########################## route for payroll folder in contoller ###########################
 ##########################################################################################
@@ -103,5 +103,16 @@ Route::get('/hr-payroll/employee/department-master', [App\Http\Controllers\HR_Pa
     ##########   start route salary break-up master 
     Route::get('/hr-payroll/salary/salary-breakup-master', [App\Http\Controllers\HR_Payroll\EmployeeController::class, 'salary_breakup_master'])->middleware(['auth'])->name('/hr-payroll/salary/salary-breakup-master');
     ##########   end route for salary break-up master
+
+    Route::group(['middleware' => 'auth'], function () {
+        Route::group(['prefix'=>'hr-payroll'],function (){
+            Route::group(['prefix'=>'reports'],function (){
+                Route::group(['prefix'=>'employee'],function (){
+                    Route::get('/doctor-master', [ReportController::class, 'doctor_master'])->name('/doctor-master');
+                    Route::post('/doctor-master', [ReportController::class, 'doctor_master'])->name('/doctor-master');
+                });
+            });
+        });
+    });
 
 

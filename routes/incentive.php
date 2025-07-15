@@ -23,6 +23,15 @@ Route::group(['middleware' => 'auth'], function () {
             Route::get('doctor-incentive', [TransactionController::class, 'doctorIncentive'])->name('/doctor Incentive');
             Route::post('store-doctor-incentive', [TransactionController::class, 'storeDoctorIncentive'])->name('/doctor Incentive');
             Route::get('{uid}/doctor-incentive-invoice/{time_stamp}', [TransactionController::class, 'doctorIncentiveInvoice'])->name('/doctor Incentive');
+
+            Route::get('doctor-incentive/{module}', [TransactionController::class, 'doctorIncentive'])->name('/doctor Incentive');
+
+            Route::get('doctors-by-month-year-from-ipd', [TransactionController::class, 'doctorsByMonthYearFromIpd'])->name('/doctor Incentive');
+
+            Route::get('doctor-incentive-approval', [TransactionController::class, 'doctorIncentiveApproval'])->name('/doctor-incentive-approval');
+            Route::post('doctor-incentive-approval', [TransactionController::class, 'doctorIncentiveApproval'])->name('/doctor-incentive-approval');
+
+            Route::post('store-doctor-incentive-approval', [TransactionController::class, 'storeDoctorIncentiveApproval'])->name('/store-doctor-incentive-approval');
         }); 
         ##################################################################################
         #######################     route for reports   ##################################
@@ -31,6 +40,9 @@ Route::group(['middleware' => 'auth'], function () {
         Route::group(['prefix'=>'reports/'], function(){
             Route::get('doctor-incentive', [ReportController::class, 'doctorIncentive'])->name('/doctor Incentive');
             Route::post('doctor-incentive', [ReportController::class, 'doctorIncentive'])->name('/doctor Incentive');
+
+            Route::get('doctor-incentive/{type}', [ReportController::class, 'doctorIncentive'])->name('/doctor Incentive');
+            Route::post('doctor-incentive/{type}', [ReportController::class, 'doctorIncentive'])->name('/doctor Incentive');
         });
     });   
 });

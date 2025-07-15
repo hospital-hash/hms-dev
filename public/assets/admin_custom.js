@@ -31,6 +31,23 @@
 // $('.print_child_role_modules').prop("checked", true);
 // $('.print_sub_child_role_modules').prop("checked", true);
 // check all with one click
+
+$('#incentive_amount').hide();
+const incentive_free_paid_service = document.querySelectorAll('.incentive_free_paid_service');
+incentive_free_paid_service.forEach(function(radio) {
+    radio.addEventListener('change', function() {
+        console.log(this.value);
+        if (this.value == "1") {
+            $('#incentive_amount').hide();
+        } else if (this.value == "0") {
+            $('#incentive_amount').show();
+        }
+    });
+});
+
+
+
+
 $(document).on("change", '.all_medical_system', function() {
     if ($(this).prop("checked") == true) {
         $('.roles').prop("checked", true);

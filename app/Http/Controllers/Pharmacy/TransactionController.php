@@ -127,37 +127,42 @@ class TransactionController extends Controller
                         $batch_with_item = Ph_grn_batches::where(['item_name'=>$data['item_name'],'item_id'=>$data['item_id'],'batch_no'=>$data['batch_no']])->first();
                         if($batch_with_item==true)
                         {
-                            $db = new Ph_grn_purchase_session_cart;
-                            $db->cart_session_id = $grn_session_cart;
-                            $db->item_name = $data['item_name'];
-                            $db->item_id = $data['item_id'];
-                            $db->item_unit = $data['item_unit'];
-                            $db->item_category = $data['item_category'];
-                            $db->batch_no = $data['batch_no'];
-                            $db->exp_date = $data['exp_date'];
-                            $db->item_mrp = $data['item_mrp'];
-                            $db->item_sale_rs = $data['item_sale_rs'];
-                            $db->item_grn_qty = $data['item_grn_qty'];
-                            $db->item_fr_qty = $data['item_fr_qty'];
-                            $db->item_ptr = $data['item_ptr'];
-                            $db->discount_percent = round($data['discount_percent'],2);
-                            $db->discount_amount = $data['discount_amount'];
-                            $db->item_sgst = $data['item_sgst'];
-                            $db->item_cgst = $data['item_cgst'];
-                            $db->item_igst = $data['item_igst'];
-                            $db->item_base = $data['item_base'];
-                            $db->item_tax_amt = $data['item_tax_amt'];
-                            $db->item_amount = $data['item_amount'];
-                            $response = $db->save();
-                            if($response)
+                            if($batch_with_item->ptr==$data['item_ptr'] && $batch_with_item->mrp==$data['item_mrp'])
                             {
-                                $message = 'Item Added Successfully.';
-                                //return redirect()->back()->with('success',"Item Added successfully.");
+                                $db = new Ph_grn_purchase_session_cart;
+                                $db->cart_session_id = $grn_session_cart;
+                                $db->item_name = $data['item_name'];
+                                $db->item_id = $data['item_id'];
+                                $db->item_unit = $data['item_unit'];
+                                $db->item_category = $data['item_category'];
+                                $db->batch_no = $data['batch_no'];
+                                $db->exp_date = $data['exp_date'];
+                                $db->item_mrp = $data['item_mrp'];
+                                $db->item_sale_rs = $data['item_sale_rs'];
+                                $db->item_grn_qty = $data['item_grn_qty'];
+                                $db->item_fr_qty = $data['item_fr_qty'];
+                                $db->item_ptr = $data['item_ptr'];
+                                $db->discount_percent = round($data['discount_percent'],2);
+                                $db->discount_amount = $data['discount_amount'];
+                                $db->item_sgst = $data['item_sgst'];
+                                $db->item_cgst = $data['item_cgst'];
+                                $db->item_igst = $data['item_igst'];
+                                $db->item_base = $data['item_base'];
+                                $db->item_tax_amt = $data['item_tax_amt'];
+                                $db->item_amount = $data['item_amount'];
+                                $response = $db->save();
+                                if($response)
+                                {
+                                    $message = 'Item Added Successfully.';
+                                }
+                                else
+                                {
+                                    $message = 'Item Not Added Successfully.';
+                                }
                             }
                             else
                             {
-                                $message = 'Item Not Added Successfully.';
-                                //return redirect()->back()->with('error',"Item not Added successfully.");
+                                $message = 'Invalid Batch MRP or PTR Amount.';
                             }
                         }
                         else
@@ -227,29 +232,37 @@ class TransactionController extends Controller
         $qry = Ph_grn_purchase_session_cart::where(['id'=>$session_cart_id, 'cart_session_id'=>$grn_session_cart])->first();
         if($data = $request->post())
         {
+            $batch_qry = Ph_grn_batches::where(['batch_no'=>$data['batch_no']])->first();
             if($qry->item_id==$data['item_id'])
             {
-                $db['item_name'] = $data['item_name'];
-                $db['item_id'] = $data['item_id'];
-                $db['item_unit'] = $data['item_unit'];
-                $db['item_category'] = $data['item_category'];
-                $db['batch_no'] = $data['batch_no'];
-                $db['exp_date'] = $data['exp_date'];
-                $db['item_mrp'] = $data['item_mrp'];
-                $db['item_sale_rs'] = $data['item_sale_rs'];
-                $db['item_grn_qty'] = $data['item_grn_qty'];
-                $db['item_fr_qty'] = $data['item_fr_qty'];
-                $db['item_ptr'] = $data['item_ptr'];
-                $db['discount_percent'] = round($data['discount_percent'],2);
-                $db['discount_amount'] = $data['discount_amount'];
-                $db['item_sgst'] = $data['item_sgst'];
-                $db['item_cgst'] = $data['item_cgst'];
-                $db['item_igst'] = $data['item_igst'];
-                $db['item_base'] = $data['item_base'];
-                $db['item_tax_amt'] = $data['item_tax_amt'];
-                $db['item_amount'] = $data['item_amount'];
-                Ph_grn_purchase_session_cart::where(['id'=>$session_cart_id, 'cart_session_id'=>$grn_session_cart])->update($db);
-                return redirect("pharmacy/transaction/purchase/direct-grn-purchase")->with("success","Item Update Successfully.");
+                if($batch_qry->ptr==$data['item_ptr'] && $batch_qry->mrp==$data['item_mrp'])
+                {
+                    $db['item_name'] = $data['item_name'];
+                    $db['item_id'] = $data['item_id'];
+                    $db['item_unit'] = $data['item_unit'];
+                    $db['item_category'] = $data['item_category'];
+                    $db['batch_no'] = $data['batch_no'];
+                    $db['exp_date'] = $data['exp_date'];
+                    $db['item_mrp'] = $data['item_mrp'];
+                    $db['item_sale_rs'] = $data['item_sale_rs'];
+                    $db['item_grn_qty'] = $data['item_grn_qty'];
+                    $db['item_fr_qty'] = $data['item_fr_qty'];
+                    $db['item_ptr'] = $data['item_ptr'];
+                    $db['discount_percent'] = round($data['discount_percent'],2);
+                    $db['discount_amount'] = $data['discount_amount'];
+                    $db['item_sgst'] = $data['item_sgst'];
+                    $db['item_cgst'] = $data['item_cgst'];
+                    $db['item_igst'] = $data['item_igst'];
+                    $db['item_base'] = $data['item_base'];
+                    $db['item_tax_amt'] = $data['item_tax_amt'];
+                    $db['item_amount'] = $data['item_amount'];
+                    Ph_grn_purchase_session_cart::where(['id'=>$session_cart_id, 'cart_session_id'=>$grn_session_cart])->update($db);
+                    return redirect("pharmacy/transaction/purchase/direct-grn-purchase")->with("success","Item Update Successfully.");
+                }
+                else
+                {
+                    return redirect()->back()->with('error',"Invalid Batch MRP or PTR Amount.");
+                }
             }
             else
             {

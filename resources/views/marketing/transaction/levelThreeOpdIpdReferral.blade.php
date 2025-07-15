@@ -135,7 +135,7 @@
                                             <input type="hidden" name="referral_master_id[]" id="referral_master_id" value="{{$result->referral_master_id}}">
                                             <input type="hidden" name="level_three_status[]" id="level_three_status" value="{{$result->level_two_status}}">
                                             <!-- <input type="text" name="commission_amt[]"  value="{{$result->net_commission_amount}}" class="form-control"> -->
-                                            <input type="text" name="commission_amt[]" <?php echo $commissionStatus;?> value="{{round($commissionAmount)}}" class="form-control">
+                                            <input type="text" name="commission_amt[]"readonly <?php echo $commissionStatus;?> value="{{round($commissionAmount)}}" class="form-control">
                                         </td>
                                         <td>
                                             <input type="hidden" name="uhid[]" value="{{$consult->member_code}}">

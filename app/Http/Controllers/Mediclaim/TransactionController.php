@@ -103,7 +103,7 @@ class TransactionController extends MediclaimMasterController
                             'status'  => 'required',
                         ]);
                         $final_submit = ($post_data['submit']=='final_submit') ? 'final_submit' : ''; 
-                        $db['caseId'] = implode(', ',$post_data['caseId']);
+                        $db['caseId'] = ($post_data['caseId']) ? implode(', ',$post_data['caseId']) : '';
                         $db['claimId'] = $post_data['claimId'];
                         $db['estimate_amount'] = $post_data['estimate_amt'];
                         $db['estimate_date'] = $post_data['estimate_date'];
@@ -321,7 +321,9 @@ class TransactionController extends MediclaimMasterController
                         <strong>TPA Total: '.number_format($total_tpa_service_amount,2).'</strong><br>
                         <button type="submit"  class="btn btn-info m-r-20">Hospital Transfer</button>
                         <a href="'.url('mediclaim/transaction/mediclaim-discharge-bill-print/'.str_replace('/','_',$uhid).'/'.str_replace('/','_',$ipid)).'" target="blank" class="btn btn-info m-r-20">Print Bill</a>
-                    </div>
+                        
+
+                   </div>
                 </div>
             </form>
             ';
@@ -951,7 +953,7 @@ class TransactionController extends MediclaimMasterController
                             // select mediclaim_tpa_trackers columns
                             )
                             ->join('mediclaim_tpa_trackers','mediclaim_payment_receives.tracker_id','=','mediclaim_tpa_trackers.id')
-                           ->where(['mediclaim_payment_receives.ipid'=>$post_data['ipid'],'mediclaim_payment_receives.status'=>1])->first();
+                           ->where(['mediclaim_payment_receives.ipid'=>$post_data['ipid'],'mediclaim_payment_receives.status'=>1,'mediclaim_tpa_trackers.cancel_status'=>0])->first();
             $ipd_bill_transactions =  HospitalController::get_ipd_current_ipd_bill_amount_by_ipid_uhid($return_data->ipid,$return_data->uhid);
         }
         else
@@ -959,7 +961,7 @@ class TransactionController extends MediclaimMasterController
             $return_data = DB::table('mediclaim_file_submission_carts')
                             ->select('*','mediclaim_tpa_trackers.id as tracker_id','mediclaim_tpa_trackers.ipid as tracker_ipid')
                             ->join('mediclaim_tpa_trackers','mediclaim_file_submission_carts.tracker_id','=','mediclaim_tpa_trackers.id')
-                            ->where(['mediclaim_file_submission_carts.ipid'=>$post_data['ipid']])
+                            ->where(['mediclaim_file_submission_carts.ipid'=>$post_data['ipid'],'mediclaim_tpa_trackers.cancel_status'=>0])
                             ->first();
         }
         if($return_data==true)
@@ -1001,7 +1003,7 @@ class TransactionController extends MediclaimMasterController
             $ipd_consult = get_ipd_consultations_selected_row_by_ipid($post_data['ipid']);
             #####   get ipd transaction details
             $ipd_bill_transactions =  HospitalController::get_ipd_current_ipd_bill_amount_by_ipid_uhid($ipd_consult->ip_id,$ipd_consult->member_code);
-            
+            ($post_data);
             if($query==false && $ipd_consult==true &&  $file_cart==true && $post_data['receive_amount']>0)
             {
 
@@ -1294,14 +1296,15 @@ class TransactionController extends MediclaimMasterController
         {
             $page_data['ipd'] = get_ipd_consultations_selected_row_by_ipid($request->ipid);
             ########## check ipid and tracker number are matched or not
-            $page_data['tracker'] = self::getActiveTpaTrackerByIpIdTrackerId($request->ipid, $request->tracker_no);
+            $page_data['tracker'] = MediclaimTpaTracker::where(['ipid'=>$request->ipid,'cancel_status'=>0])->first();
             ########## check tracker payment received or not
             $page_data['trackerPayment'] = self::getPaymentReceiveByIpidTrackerId($request->ipid, $query->id);
             if($request->submit_btn=='findTracker')
             {
+
                 $request->validate([
                     'ipid'  => 'required',
-                    'tracker_no'  => 'required',
+                    // 'tracker_no'  => 'required',
                     'submit_btn' => 'required'
                 ]);
                 if($page_data['tracker']==false || $page_data['tracker']==null)
@@ -1317,7 +1320,6 @@ class TransactionController extends MediclaimMasterController
             {
                 $request->validate([
                     'ipid'  => 'required',
-                    'tracker_no'  => 'required',
                     'remarks' => 'required',
                     'submit_btn' => 'required'
                 ]);
@@ -1336,10 +1338,10 @@ class TransactionController extends MediclaimMasterController
                 $upData['cancelled_by_name'] = Auth()->User()->name;
                 $upData['cancellation_date'] = date('Y-m-d H:i:s');
                 $upData['cancellation_time_stmp'] = time();
-                MediclaimTpaTracker::where(['tracker_no'=>$request->tracker_no,'ipid'=>$request->ipid,'cancel_status'=>0])->update($upData);
+                MediclaimTpaTracker::where(['tracker_no'=>$page_data['tracker']->tracker_no,'ipid'=>$request->ipid,'cancel_status'=>0])->update($upData);
                 // delete pharmacy and service cart items
-                MediclaimTpaTrackerServiceCart::where(['tracker_no'=>$request->tracker_no,'ipid'=>$request->ipid])->delete();
-                MediclaimTpaTrackerPhamacyCart::where(['tracker_no'=>$request->tracker_no,'ipid'=>$request->ipid])->delete();
+                MediclaimTpaTrackerServiceCart::where(['tracker_no'=>$page_data['tracker']->tracker_no,'ipid'=>$request->ipid])->delete();
+                MediclaimTpaTrackerPhamacyCart::where(['tracker_no'=>$page_data['tracker']->tracker_no,'ipid'=>$request->ipid])->delete();
                 return redirect()->back()->with('success','Tracker Cancelled Successfully.');
             }
         }

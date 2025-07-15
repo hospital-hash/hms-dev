@@ -153,15 +153,23 @@ $(document).on('keyup', '.ipid_opid', function() {
             },
             success: function(return_response) {
                 var return_response_decode = jQuery.parseJSON(return_response);
-                $('.doa').val(return_response_decode.doa);
-                $('.patient_name').val(return_response_decode.patient_name);
-                $('.age').val(return_response_decode.age);
-                $('.company_name').val(return_response_decode.company_name);
-                $('.doctor_name').val(return_response_decode.doctor_name);
-                $('.department_unit').val(return_response_decode.department_name);
-                $('.ward_bed').val(return_response_decode.ward_name + '/ ' + return_response_decode.bed_name);
-                $('.address').val(return_response_decode.patient_address);
-                $('.uhid').val(return_response_decode.uhid);
+                if(return_response_decode.packageStatus==0)
+                {
+                    get_danger_alert_msg("Invalid Ipid Package Already Booked.")
+                }
+                else
+                {
+                    $('.doa').val(return_response_decode.doa);
+                    $('.patient_name').val(return_response_decode.patient_name);
+                    $('.age').val(return_response_decode.age);
+                    $('.company_name').val(return_response_decode.company_name);
+                    $('.doctor_name').val(return_response_decode.doctor_name);
+                    $('.department_unit').val(return_response_decode.department_name);
+                    $('.ward_bed').val(return_response_decode.ward_name + '/ ' + return_response_decode.bed_name);
+                    $('.address').val(return_response_decode.patient_address);
+                    $('.uhid').val(return_response_decode.uhid);
+                }
+                
             }
         });
     }
@@ -318,12 +326,18 @@ $(document).on('click','.bifercation_info', function(){
     let service_head = $(this).attr('data-service_head');
     let service_master = $(this).attr('data-service_master');
     let soc_charge = $(this).attr('data-soc_charge');
+    let treatingDoctor = $(this).attr('data-treatingDoctor');
+    let primarySurgeon = $(this).attr('data-primarySurgeon');
+    let tableData = $(this).attr('data-tableData');
 
-    $('#company_name').html(company_name);
+    $('#tableData').html(tableData);
+    $('#ward').html(ward_name);
     $('#ward').html(ward_name);
     $('#service_head').html(service_head);
     $('#service_name').html(service_master);
     $('#soc_charge').html(soc_charge);
+    $('#treatingDoctor').html(treatingDoctor);
+    $('#primarySurgeon').html(primarySurgeon);
 })
 $(document).on('change','#anesthesia',function(){
     const post_url = $(this).attr('data-url');
@@ -826,7 +840,7 @@ function global_post_ot_function_for_store_data_load_div(post_data, post_url, re
         data: post_data,
         success: function(return_response) {
             var return_response_decode = jQuery.parseJSON(return_response);
-            
+            console.log(return_response_decode);
             if(return_response_decode.status==200)
             {
                 get_success_alert_msg(return_response_decode.msg);

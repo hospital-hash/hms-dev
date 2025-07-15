@@ -48,7 +48,6 @@
                         </div>
                         <div class="table-scrollable">
                             <table class="table table-striped table-hover full-width"  id="excel_export_data">
-                                id="example4">
                                 <thead>
                                     <tr class="theade_tr_style">
                                         <th>#</th>
@@ -113,48 +112,59 @@
                     @csrf
                     <div class="card card-box">
                         <div class="card-body " id="bar-parent5">
-                            <div class="row">
-                                <div class="col-lg-3 col-md-3 col-sm-3 col-xs-3">
-                                    <label>Doctor Type <span class="required_asterisk">*</span></label>
+                            <h4 class="mb-4 font-weight-bold text-primary">Personal Information</h4>
+                            <div class="form-group row">
+                                <label class="col-lg-2 col-md-2 control-label" for="member_type">Doctor Type <span class="required_asterisk">*</span> </label>
+                                <div class="col-lg-2 col-md-2">
                                     <select class="form-control" id="member_type" name="member_type" required>
                                         <option value="Internal">Internal</option>
                                         <option value="External">External</option>
                                     </select>
                                 </div>
-                                <div class="col-lg-3 col-md-3 col-sm-3 col-xs-3">
-                                    <label>Doctor Code  <span class="required_asterisk">*</span></label>
-                                    <input type="text" class="form-control" name="member_code" readonly="readonly" id="member_code" placeholder="Employee Code " required="required" value="<?php if($row->member_code){ echo $row->member_code ;}else{ echo time();}?>">
+                                <label class="col-lg-2 col-md-2 control-label">Doctor Code  <span class="required_asterisk">*</span></label>
+                                <div class="col-lg-2 col-md-2">
+                                    <input type="text" class="form-control" name="member_code" readonly="readonly" id="member_code" required="required" value="<?php if($row->member_code){ echo $row->member_code ;}else{ echo time();}?>">
                                 </div>
-                                <div class="col-lg-3 col-md-3 col-sm-3 col-xs-3">
-                                    <label>First Name  <span class="required_asterisk">*</span></label>
-                                    <input type="text" class="form-control" name="first_name" id="first_name" placeholder="First Name " required="required" value="{{@$row->first_name}}">
+                                
+                            </div>
+                            
+                            <div class="form-group row">
+                                <label class="col-lg-2 col-md-2 control-label">First Name  <span class="required_asterisk">*</span></label>
+                                <div class="col-lg-2 col-md-2">
+                                    <input type="text" class="form-control" name="first_name" id="first_name"  required="required" value="{{@$row->first_name}}">
                                 </div>
-                                <div class="col-lg-3 col-md-3 col-sm-3 col-xs-3">
-                                    <label>Middle Name  </label>
-                                    <input type="text" class="form-control" name="middle_name" id="middle_name" placeholder="Middle Name " value="{{@$row->middle_name}}">
+                                <label class="col-lg-2 col-md-2 control-label">Middle Name  </label>
+                                <div class="col-lg-2 col-md-2">
+                                    <input type="text" class="form-control" name="middle_name" id="middle_name" value="{{@$row->middle_name}}">
                                 </div>
-                                <div class="col-lg-3 col-md-3 col-sm-3 col-xs-3">
-                                    <label>Last Name  </label>
-                                    <input type="text" class="form-control" name="last_name" id="last_name" placeholder="Last Name " value="{{@$row->last_name}}">
+                                <label class="col-lg-2 col-md-2 control-label">Last Name  </label>
+                                <div class="col-lg-2 col-md-2">
+                                    <input type="text" class="form-control" name="last_name" id="last_name" value="{{@$row->last_name}}">
                                 </div>
-                                <div class="col-lg-3 col-md-3 col-sm-3 col-xs-3">
-                                    <label>Email ID </label>
-                                    <input type="text" class="form-control" id="email" name="email" placeholder="Enter Email ID"  value="{{@$row->email}}">
+                            </div>
+
+                            <div class="form-group row">
+                                <label class="col-lg-2 col-md-2 control-label">Email ID </label>
+                                <div class="col-lg-2 col-md-2">
+                                    <input type="text" class="form-control" id="email" name="email"   value="{{@$row->email}}">
                                 </div>
-                                <div class="col-lg-3 col-md-3 col-sm-3 col-xs-3">
-                                    <label>Mobile Number</label>
-                                    <input type="text" class="form-control" id="mobile" name="mobile" placeholder="Mobile Number" required="required" value="{{@$row->mobile}}" >
+                                <label class="col-lg-2 col-md-2 control-label">Mobile Number</label>
+                                <div class="col-lg-2 col-md-2">
+                                    <input type="text" class="form-control" id="mobile" name="mobile" required="required" value="{{@$row->mobile}}" >
                                 </div>
-                                <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
-                                    <label>Date of Birth </label>
-                                    <input type="date" class="form-control" id="dob" name="dob" placeholder="Employee DOB " value="{{@$row->dob}}">
+                                <label class="col-lg-2 col-md-2 control-label">Date of Birth </label>
+                                    
+                                <div class="col-lg-2 col-md-2">
+                                    <input type="date" class="form-control" id="dob" name="dob" value="{{@$row->dob}}">
                                 </div>
-                                <div class="col-lg-1 col-md-1 col-sm-1 col-xs-1">
-                                    <label>Age </label>
-                                    <input type="text" class="form-control" id="age" name="age" placeholder="Employee Age "  value="{{@$row->age}}">
+                            </div>
+                            <div class="form-group row">
+                                <label class="col-lg-2 col-md-2 control-label">Age </label>
+                                <div class="col-lg-2 col-md-2">
+                                    <input type="text" class="form-control" id="age" name="age"  value="{{@$row->age}}">
                                 </div>
-                                <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
-                                    <label>Select Gender <span class="required_asterisk">*</span></label>
+                                <label class="col-lg-2 col-md-2 control-label">Select Gender <span class="required_asterisk">*</span></label>
+                                <div class="col-lg-2 col-md-2">
                                     <select class="form-control" id="gnder_id" name="gnder_id" required>
                                         <option value="">~~ Select Gender ~~</option>
                                         <?php 
@@ -165,8 +175,8 @@
                                         <?php }?>
                                     </select>
                                 </div>
-                                <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
-                                    <label>Marital Status  <span class="required_asterisk">*</span></label>
+                                <label class="col-lg-2 col-md-2 control-label">Marital Status  <span class="required_asterisk">*</span></label>
+                                <div class="col-lg-2 col-md-2">
                                     <select class="form-control" id="marital_id" name="marital_id" required>
                                         <?php 
                                             $maritals = DB::table('maritals')->where('status',1)->get();
@@ -176,8 +186,10 @@
                                         <?php }?>
                                     </select>
                                 </div>
-                                <div class="col-lg-1 col-md-1 col-sm-1 col-xs-1">
-                                    <label>Title </label>
+                            </div>
+                            <div class="form-group row">
+                                <label class="col-lg-2 col-md-2 control-label">Title </label>
+                                <div class="col-lg-2 col-md-2">
                                     <select class="form-control" id="guardian_of" name="guardian_of">
                                         <option value="S/O" <?php if(@$row->guardian_of=='S/O'){ echo 'Selected';}?> >S/O</option>
                                         <option value="D/O" <?php if(@$row->guardian_of=='D/O'){ echo 'Selected';}?> >D/O</option>
@@ -185,16 +197,18 @@
                                         <option value="W/O" <?php if(@$row->guardian_of=='W/O'){ echo 'Selected';}?> >W/O</option>
                                     </select>
                                 </div>
-                                <div class="col-lg-3 col-md-3 col-sm-3 col-xs-3">
-                                    <label>Guardian Name </label>
-                                    <input type="text" class="form-control" id="guardian_name" name="guardian_name" placeholder="Guardian Name" value="{{@$row->guardian_name}}">
+                                <label class="col-lg-2 col-md-2 control-label">Guardian Name </label>
+                                <div class="col-lg-2 col-md-2">
+                                    <input type="text" class="form-control" id="guardian_name" name="guardian_name" value="{{@$row->guardian_name}}">
                                 </div>
-                                <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
-                                    <label>Joining Date </label>
-                                    <input type="date" class="form-control" id="joining_date" name="joining_date" placeholder="Joining Date "  value="{{@$row->joining_date}}">
+                                <label class="col-lg-2 col-md-2 control-label">Joining Date </label>
+                                <div class="col-lg-2 col-md-2">
+                                    <input type="date" class="form-control" id="joining_date" name="joining_date" value="{{@$row->joining_date}}">
                                 </div>
-                                <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
-                                    <label>Religion </label>
+                            </div>
+                            <div class="form-group row">
+                                <label class="col-lg-2 col-md-2 control-label">Religion </label>
+                                <div class="col-lg-2 col-md-2">
                                     <select class="form-control" id="religion_id" name="religion_id">
                                         <?php 
                                             $religions = DB::table('religions')->where('status',1)->get();
@@ -204,24 +218,28 @@
                                         <?php }?>
                                     </select>
                                 </div>
-                                <div class="col-lg-1 col-md-1 col-sm-1 col-xs-1">
-                                    <label>Year </label>
-                                    <input type="text" class="form-control" id="experience_year" name="experience_year" placeholder="Experience Year " value="{{@$row->experience_year}}">
+                                <label class="col-lg-2 col-md-2 control-label">Month </label>
+                                <div class="col-lg-2 col-md-2">
+                                    <input type="text" class="form-control" id="experience_month" name="experience_month"   value="{{@$row->experience_month}}">
                                 </div>
-                                <div class="col-lg-1 col-md-1 col-sm-1 col-xs-1">
-                                    <label>Month \</label>
-                                    <input type="text" class="form-control" id="experience_month" name="experience_month" placeholder="Experience Month "  value="{{@$row->experience_month}}">
+                                <label class="col-lg-2 col-md-2 control-label">Year </label>
+                                <div class="col-lg-2 col-md-2">
+                                    <input type="text" class="form-control" id="experience_year" name="experience_year" value="{{@$row->experience_year}}">
                                 </div>
-                                <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
-                                    <label>Reg. No. </label>
-                                    <input type="text" class="form-control" id="reg_no" name="reg_no" placeholder="Registration number " value="{{@$row->reg_no}}">
+                            </div>
+                            <h4 class="mb-4 font-weight-bold text-primary">Qualification & Experience</h4>
+                            <div class="form-group row">
+                                <label class="col-lg-2 col-md-2 control-label">Reg. No. </label>
+                                <div class="col-lg-2 col-md-2">
+                                    <input type="text" class="form-control" id="reg_no" name="reg_no" value="{{@$row->reg_no}}">
                                 </div>
-                                <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
-                                    <label>License No.</label>
-                                    <input type="text" class="form-control" id="dr_license_no" name="dr_license_no" placeholder="Doctor License No. " value="{{@$row->dr_license_no}}">
+                                <label class="col-lg-2 col-md-2 control-label">License No.</label>
+                                <div class="col-lg-2 col-md-2">
+                                    <input type="text" class="form-control" id="dr_license_no" name="dr_license_no" value="{{@$row->dr_license_no}}">
                                 </div>
-                                <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
-                                    <label>Doctor Specialty</label>
+                                <label class="col-lg-2 col-md-2 control-label">Doctor Specialty</label>
+                                    
+                                <div class="col-lg-2 col-md-2">
                                     <select class="form-control" id="dr_specialty_id" name="dr_specialty_id" >
                                         <?php 
                                             $dr_spcs = DB::table('doctor_specialties')->where('status',1)->get();
@@ -231,8 +249,10 @@
                                         <?php }?>
                                     </select>
                                 </div>
+                            </div>
+                            <div class="form-group row">
+                                <label class="col-lg-2 col-md-2 control-label">Department <span class="required_asterisk">*</span></label>
                                 <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
-                                    <label>Department <span class="required_asterisk">*</span></label>
                                     <select class="form-control" id="department_id" name="department_id" required>
                                         <?php 
                                             $sub_departments = DB::table('hospital_sub_departments')->where('status',1)->get();
@@ -242,8 +262,8 @@
                                         <?php }?>
                                     </select>
                                 </div>
+                                <label class="col-lg-2 col-md-2 control-label">Designation <span class="required_asterisk">*</span></label>
                                 <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
-                                    <label>Designation <span class="required_asterisk">*</span></label>
                                     <select class="form-control" id="designation_id" name="designation_id" required>
                                         <?php 
                                             $designations = DB::table('designation_masters')->where('status',1)->get();
@@ -253,32 +273,36 @@
                                         <?php }?>
                                     </select>
                                 </div>
+                                <label class="col-lg-2 col-md-2 control-label">Last Employer  </label>
                                 <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
-                                    <label>Last Employer  </label>
-                                    <input type="text" class="form-control" id="last_employer"  name="last_employer" placeholder="Last Employee "  value="{{@$row->last_employer}}">
+                                    <input type="text" class="form-control" id="last_employer"  name="last_employer"  value="{{@$row->last_employer}}">
                                 </div>
+                            </div>
+                            <div class="form-group row">
+                                <label class="col-lg-2 col-md-2 control-label">Last Designation  </label>
                                 <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
-                                    <label>Last Designation  </label>
-                                    <input type="text" class="form-control" id="last_designation"  name="last_designation" placeholder="Last Designation "  value="{{@$row->last_designation}}">
+                                    <input type="text" class="form-control" id="last_designation"  name="last_designation"  value="{{@$row->last_designation}}">
                                 </div>
+                                <label class="col-lg-2 col-md-2 control-label">Last Salary  </label>
                                 <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
-                                    <label>Last Salary  </label>
-                                    <input type="text" class="form-control" id="last_salary"  name="last_salary" placeholder="Last Salary"  value="{{@$row->last_salary}}">
+                                    <input type="text" class="form-control" id="last_salary"  name="last_salary" maxlength="10" value="{{@$row->last_salary}}">
                                 </div>
+                                <label class="col-lg-2 col-md-2 control-label">Basic Salary  </label>
                                 <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
-                                    <label>Basic Salary  </label>
-                                    <input type="text" class="form-control" id="basic_salary"  name="basic_salary" placeholder="Basic Salary"  value="{{@$row->basic_salary}}">
+                                    <input type="text" class="form-control" id="basic_salary"  name="basic_salary" maxlength="10"  value="{{@$row->basic_salary}}">
                                 </div>
+                            </div>
+                            <div class="form-group row">
+                                <label class="col-lg-2 col-md-2 control-label">PF No  </label>
                                 <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
-                                    <label>PF No  </label>
-                                    <input type="text" class="form-control" id="pf_no"  name="pf_no" placeholder="PF No"  value="{{@$row->pf_no}}">
+                                    <input type="text" class="form-control" id="pf_no"  name="pf_no"  value="{{@$row->pf_no}}">
                                 </div>
+                                <label class="col-lg-2 col-md-2 control-label">Qualification  </label>
                                 <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
-                                    <label>Qualification  </label>
-                                    <input type="text" class="form-control" id="last_qualification"  name="last_qualification" placeholder="Basic Salary"  value="{{@$row->last_qualification}}">
+                                    <input type="text" class="form-control" id="last_qualification"  name="last_qualification" value="{{@$row->last_qualification}}">
                                 </div>
+                                <label class="col-lg-2 col-md-2 control-label">ID Type  </label>
                                 <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
-                                    <label>ID Type  </label>
                                     <select class="form-control" id="id_type"  name="id_type">
                                         <?php 
                                             $id_types = DB::table('id_types')->where('status',1)->get();
@@ -288,17 +312,19 @@
                                         <?php }?>
                                     </select>
                                 </div>
+                            </div>
+                            <div class="form-group row">
+                                <label class="col-lg-2 col-md-2 control-label">ID Number  </label>
                                 <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
-                                    <label>ID Number  </label>
-                                    <input type="text" class="form-control" id="id_number"  name="id_number" placeholder="ID Number"  value="{{@$row->id_number}}">
+                                    <input type="text" class="form-control" id="id_number"  name="id_number"  value="{{@$row->id_number}}">
                                 </div>
+                                <label class="col-lg-2 col-md-2 control-label">PAN No.  </label>
                                 <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
-                                    <label>PAN No.  </label>
-                                    <input type="text" class="form-control" id="pan_no"  name="pan_no" placeholder="Last Salary"  value="{{@$row->pan_no}}">
+                                    <input type="text" class="form-control" id="pan_no"  name="pan_no"  value="{{@$row->pan_no}}">
                                 </div>
+                                <label class="col-lg-2 col-md-2 control-label">Unit  </label>
                                 <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
-                                    <label>Unit  </label>
-                                    <select class="form-control" id="unit"  name="unit" placeholder="Unit" >
+                                    <select class="form-control" id="unit"  name="unit" >
                                         <?php 
                                             $units = DB::table('doctor_units')->where('status',1)->get();
                                             foreach($units as $unit){
@@ -307,48 +333,63 @@
                                         <?php }?>
                                     </select>
                                 </div>
+                            </div>
+                            <div class="form-group row">
+                                <label class="col-lg-2 col-md-2 control-label">Web Site  </label>
                                 <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
-                                    <label>Web Site  </label>
-                                    <input type="text" class="form-control" id="website"  name="website" placeholder="Web Site"  value="{{@$row->website}}">
+                                    <input type="text" class="form-control" id="website"  name="website"  value="{{@$row->website}}">
                                 </div>
+                                <label class="col-lg-2 col-md-2 control-label">Device Id  </label>
                                 <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
-                                    <label>Device Id  </label>
-                                    <input type="text" class="form-control" id="device_id"  name="device_id" placeholder="Device Id"  value="{{@$row->device_id}}">
+                                    <input type="text" class="form-control" id="device_id"  name="device_id"  value="{{@$row->device_id}}">
                                 </div>
+                                
+                            </div>
+
+
+                            <div class="form-group row">
+                                <label class="col-lg-2 col-md-2 control-label">Designation Detail  </label>
                                 <div class="col-lg-6 col-md-6 col-sm-6 col-xs-6">
-                                    <label>Designation Detail  </label>
-                                    <textarea class="form-control" id="designation_detail"  name="designation_detail" placeholder="Designation Detail">{{@$row->designation_detail}}</textarea>
+                                    <textarea class="form-control" id="designation_detail"  name="designation_detail">{{@$row->designation_detail}}</textarea>
                                 </div>
+                            </div>
+                            <h4 class="mb-4 font-weight-bold text-primary">Address</h4>
+                            <div class="form-group row">
+                                <label class="col-lg-2 col-md-2 control-label">Contact Address  </label>
                                 <div class="col-lg-6 col-md-6 col-sm-6 col-xs-6">
-                                    <label>Contact Address  </label>
-                                    <textarea class="form-control" id="local_address"  name="local_address" placeholder="Contact Address">{{@$row->local_address}}</textarea>
+                                    <textarea class="form-control" id="local_address"  name="local_address">{{@$row->local_address}}</textarea>
                                 </div>
+                                <label class="col-lg-2 col-md-2 control-label">Country  </label>
                                 <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
-                                    <label>Country  </label>
-                                    <input type="text" class="form-control" id="country_id"  name="country_id" placeholder="Country"  value="{{@$row->country_id}}">
+                                    <input type="text" class="form-control" id="country_id"  name="country_id"  value="{{@$row->country_id}}">
                                 </div>
+                                <label class="col-lg-2 col-md-2 control-label">State  </label>
                                 <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
-                                    <label>State  </label>
-                                    <input type="text" class="form-control" id="state_id"  name="state_id" placeholder="State"  value="{{@$row->state_id}}">
+                                    <input type="text" class="form-control" id="state_id"  name="state_id" value="{{@$row->state_id}}">
                                 </div>
+                            </div>
+                            <div class="form-group row">
+                                <label class="col-lg-2 col-md-2 control-label">City  </label>
                                 <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
-                                    <label>City  </label>
-                                    <input type="text" class="form-control" id="city_id"  name="city_id" placeholder="City"  value="{{@$row->city_id}}">
+                                    <input type="text" class="form-control" id="city_id"  name="city_id" value="{{@$row->city_id}}">
                                 </div>
+                                <label class="col-lg-2 col-md-2 control-label">Area </label>
                                 <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
-                                    <label>Area </label>
-                                    <input type="text" class="form-control" id="area"  name="area" placeholder="Area"  value="{{@$row->area}}">
+                                    <input type="text" class="form-control" id="area"  name="area" value="{{@$row->area}}">
                                 </div>
+                                <label class="col-lg-2 col-md-2 control-label">Pin Code  </label>
                                 <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
-                                    <label>Pin Code  </label>
-                                    <input type="text" class="form-control" id="pin_code"  name="pin_code" placeholder="Pin Code"  value="{{@$row->pin_code}}">
+                                    <input type="text" class="form-control" id="pin_code"  name="pin_code"  value="{{@$row->pin_code}}">
                                 </div>
+                            </div>
+                            <h4 class="mb-4 font-weight-bold text-primary">Contact Information</h4>
+                            <div class="form-group row">
+                                <label class="col-lg-2 col-md-2 control-label">Other Mobile  </label>
                                 <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
-                                    <label>Other Mobile  </label>
-                                    <input type="text" class="form-control" id="other_mobile"  name="other_mobile" placeholder="Other Mobile Number"  value="{{@$row->other_mobile}}">
+                                    <input type="text" class="form-control" id="other_mobile"  name="other_mobile"  value="{{@$row->other_mobile}}">
                                 </div>
+                                <label class="col-lg-2 col-md-2 control-label">Blood Group  </label>
                                 <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
-                                    <label>Blood Group  </label>
                                     <select class="form-control" id="blood_group_id"  name="blood_group_id">
                                         <?php 
                                             $blood_groups = DB::table('blood_groups')->where('status',1)->get();
@@ -358,24 +399,28 @@
                                         <?php }?>
                                     </select>
                                 </div>
+                                <label class="col-lg-2 col-md-2 control-label">Height{cm}  </label>
                                 <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
-                                    <label>Height{cm}  </label>
-                                    <input type="text" class="form-control" id="height"  name="height" placeholder="Height{cm}"  value="{{@$row->height}}">
+                                    <input type="text" class="form-control" id="height"  name="height"  value="{{@$row->height}}">
                                 </div>
+                            </div>
+                            <div class="form-group row">
+                                <label class="col-lg-2 col-md-2 control-label">No.of Son  </label>
                                 <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
-                                    <label>No.of Son  </label>
-                                    <input type="text" class="form-control" id="number_of_son"  name="number_of_son" placeholder="No.of Son"  value="{{@$row->number_of_son}}">
+                                    <input type="text" class="form-control" id="number_of_son"  name="number_of_son" value="{{@$row->number_of_son}}">
                                 </div>
+                                <label class="col-lg-2 col-md-2 control-label">No.of Daughter </label>
                                 <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
-                                    <label>No.of Daughter </label>
-                                    <input type="text" class="form-control" id="number_of_daughter"  name="number_of_daughter" placeholder="No.of Daughter"  value="{{@$row->number_of_daughter}}">
+                                    <input type="text" class="form-control" id="number_of_daughter"  name="number_of_daughter  value="{{@$row->number_of_daughter}}">
                                 </div>
+                                <label class="col-lg-2 col-md-2 control-label">Birth Mark  </label>
                                 <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
-                                    <label>Birth Mark  </label>
-                                    <input type="text" class="form-control" id="birth_mark"  name="birth_mark" placeholder="Birth Mark"  value="{{@$row->birth_mark}}">
+                                    <input type="text" class="form-control" id="birth_mark"  name="birth_mark"  value="{{@$row->birth_mark}}">
                                 </div>
+                            </div>
+                            <div class="form-group row">
+                                <label class="col-lg-2 col-md-2 control-label">Report Verify  </label>
                                 <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
-                                    <label>Report Verify  </label>
                                     <select class="form-control" id="report_varify"  name="report_varify">
                                         <option value="Endoscopy" <?php if(@$row->report_varify=='Endoscopy'){echo 'selected';}?> >Endoscopy</option>
                                         <option value="Neurology" <?php if(@$row->report_varify=='Neurology'){echo 'selected';}?> >Neurology</option>
@@ -384,13 +429,16 @@
                                 </div>
 
                                 <div class="col-lg-4 col-md-4 col-sm-4 col-xs-4">
-                                    <p></p>
                                     OPD <input type="checkbox"  id="opd"  name="opd" <?php if(@$row->opd=='OPD'){ echo 'checked';}?>  value="OPD"> &nbsp;&nbsp;&nbsp;
                                     Admitted Doctor <input type="checkbox" id="admitted_doctor"  name="admitted_doctor"  value="Admitted Doctor" <?php if(@$row->admitted_doctor=='Admitted Doctor'){ echo 'checked';}?> > &nbsp;&nbsp;&nbsp;
                                     Operative <input type="checkbox" id="operative"  name="operative"  value="Operative" <?php if(@$row->operative=='Operative'){ echo 'checked';}?> > &nbsp;&nbsp;&nbsp;
                                 </div>
+                                
+                            </div>
+                            <h4 class="mb-4 font-weight-bold text-primary">Images & Signature</h4>
+                            <div class="form-group row">
+                                <label class="col-lg-2 col-md-2 control-label">Dr. Photo  </label>
                                 <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
-                                    <label>Dr. Photo  </label>
                                     <input type="file" class="form-control" id="profile_photo"  name="profile_photo">
                                     <input type="hidden" name="old_profile_photo" value="{{@$row->profile_photo}}">
                                 </div>
@@ -399,8 +447,8 @@
                                     <img src="{{url('members/profile/'.@$row->profile_photo)}}" style="width:100px;">
                                 </div>
                                 <?php }?>
+                                <label class="col-lg-2 col-md-2 control-label">Dr. Signature  </label>
                                 <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
-                                    <label>Dr. Signature  </label>
                                     <input type="file" class="form-control" id="member_signature"  name="member_signature">
                                     <input type="hidden" name="old_member_signature" value="{{@$row->member_signature}}">
                                 </div>
@@ -410,6 +458,39 @@
                                     <img src="{{url('members/signature/'.@$row->member_signature)}}" style="width:100px;">
                                 </div>
                                 <?php }?>
+                            </div>
+                            <h4 class="mb-4 font-weight-bold text-primary"><strong>Salary & Commissions</strong></h4>
+                            <div class="form-group row">
+                                <label class="col-lg-2 col-md-2 control-label" for="current_salary">Salary  <span class="required_asterisk">*</span></label>
+                                <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
+                                    <input type="text" class="form-control allow_only_mobile_number" maxlength="10" value="{{@$row->current_salary}}" id="current_salary"  name="current_salary" required>
+                                </div>
+                                <label class="col-lg-2 col-md-2 control-label" for="incentive_percent">IPD Incentive % <span class="required_asterisk">*</span> </label>
+                                <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
+                                    <input type="text" class="form-control allow_only_mobile_number" maxlength="3" value="{{@$row->incentive_percent}}" id="incentive_percent"  name="incentive_percent" required>
+                                </div>
+                                <label class="col-lg-2 col-md-2 control-label" for="opd_incentive_percent">OPD Incentive % <span class="required_asterisk">*</span></label>
+                                <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
+                                    <input type="text" class="form-control allow_only_mobile_number" maxlength="3" value="{{@$row->opd_incentive_percent}}" id="opd_incentive_percent"  name="opd_incentive_percent" required>
+                                </div>
+                            </div>
+                            <div class="form-group row">
+                                <label class="col-lg-2 col-md-2 control-label" for="ot_hospital_incentive_percent">OT Hospital Incentive % <span class="required_asterisk">*</span></label>
+                                <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
+                                    <input type="text" class="form-control allow_only_mobile_number" value="{{@$row->ot_hospital_incentive_percent}}" maxlength="3" id="ot_hospital_incentive_percent"  name="ot_hospital_incentive_percent" required>
+                                </div>
+                                <label class="col-lg-2 col-md-2 control-label" for="ot_pharmacy_incentive_percent">OT Pharmacy Incentive % <span class="required_asterisk">*</span></label>
+                                <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
+                                    <input type="text" class="form-control allow_only_mobile_number" value="{{@$row->ot_pharmacy_incentive_percent}}" id="ot_pharmacy_incentive_percent" maxlength="3" name="ot_pharmacy_incentive_percent" required>
+                                </div>
+                                <label class="col-lg-2 col-md-2 control-label" for="personal_incentive_percent">Personal Incentive % <span class="required_asterisk">*</span></label>
+                                <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
+                                    <input type="text" class="form-control allow_only_mobile_number" value="{{@$row->personal_incentive_percent}}" id="personal_incentive_percent" maxlength="3" name="personal_incentive_percent" required>
+                                </div>
+                                <label class="col-lg-2 col-md-2 control-label" for="personal_incentive_percent">Inter Department Incentive % <span class="required_asterisk">*</span></label>
+                                <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
+                                    <input type="text" class="form-control allow_only_mobile_number" value="{{@$row->inter_department_incentive_percent}}" id="inter_department_incentive_percent" maxlength="3" name="inter_department_incentive_percent" required>
+                                </div>
                             </div>
                         </div>
                         <hr>

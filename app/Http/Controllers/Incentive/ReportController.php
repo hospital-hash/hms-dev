@@ -13,27 +13,41 @@ use App\Models\Incentive\{
 
 class ReportController extends Controller
 {
-    function doctorIncentive(Request $request)
+    function doctorIncentive(Request $request,$type='')
     {
         $page_data = $page_data = get_current_page_data();
         if($post_data = $request->all())
         {
-            $from_date = date("Y-m-d 00:00:00", strtotime($post_data['from_date']));
-            $to_date = date("Y-m-d 23:59:59", strtotime($post_data['to_date']));
-          
-            $query = Incentive_doctor_incentive::query();
-            
-            if($post_data['doctor_id'] != '')
+            if($type=='monthYear')
             {
-                $query->where(['doctor_id'=>$post_data['doctor_id']]);
+                $month = $post_data['month'];
+                $year = $post_data['year'];
+                $query = Incentive_doctor_incentive::query();
+            
+                if($post_data['doctor_id'] != '')
+                {
+                    $query->where(['doctor_id'=>$post_data['doctor_id']]);
+                }
+                $results = $query->where(['month'=>$month,'year'=>$year])->where('incentive_status','!=','reject')->orderBy('id','DESC')->get();
             }
-            $results = $query->whereBetween('created_at',[$from_date,$to_date])->orderBy('id','DESC')->get();
-            return view('incentive/reports/doctorIncentive',['results'=>$results,'page_data'=>$page_data,'post_data'=>$post_data]);
+            else
+            {
+                $from_date = date("Y-m-d 00:00:00", strtotime($post_data['from_date']));
+                $to_date = date("Y-m-d 23:59:59", strtotime($post_data['to_date']));
+                $query = Incentive_doctor_incentive::query();
+            
+                if($post_data['doctor_id'] != '')
+                {
+                    $query->where(['doctor_id'=>$post_data['doctor_id']]);
+                }
+                $results = $query->whereBetween('created_at',[$from_date,$to_date])->where('incentive_status','!=','reject')->orderBy('id','DESC')->get();
+            } 
+            return view('incentive/reports/doctorIncentive',['results'=>$results,'page_data'=>$page_data,'post_data'=>$post_data,'type'=>$type]);
         }
         else
         {
             $results =array();
-            return view('incentive/reports/doctorIncentive',['results'=>$results,'page_data'=>$page_data]);
+            return view('incentive/reports/doctorIncentive',['results'=>$results,'page_data'=>$page_data,'type'=>$type]);
         }
     }
 }

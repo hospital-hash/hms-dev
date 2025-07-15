@@ -39,6 +39,7 @@ use App\Models\IPD\{
     IPD_Consultation,
     IPD_service_cart,
     IPD_transaction,
+    IpdTpaPacakageCart
 };
 use App\Models\OPD\OPD_Consultation;
 
@@ -1926,31 +1927,41 @@ class TransactionController extends Controller
             {
                 if($postData['discount_for']=='hospital' && $hospitalDiscount==true)
                 {
-                    $up['discount_by_user_id'] = NULL;
-                    $up['discount_by_user_name'] = NULL;
-                    $up['discount_remarks'] = NULL;
-                    $up['discount_date'] = NULL;
-                    $up['discount_percent'] = NULL;
-                    $up['discount_amount'] = NULL;
-                    $up['discount_status'] = 0;
-                    ##########  update ipd service cart data
-                    DB::table('ipd_service_carts')->where(['uhid'=>$hospitalDiscount->uhid,'ipid'=>$hospitalDiscount->opid_ipid])->update($up);
-                    ##########  get ipd service cart data
-                    $ipdServiceCarts = DB::table('ipd_service_carts')->where(['uhid'=>$hospitalDiscount->uhid,'ipid'=>$hospitalDiscount->opid_ipid])->where('status','!=',6)->get();
-                    $totalServiceAmount = 0;
-                    foreach($ipdServiceCarts as $ipdServiceCart)
+                    if($hospitalDiscount->service_name=='service')
                     {
-                        $totalServiceAmount += $ipdServiceCart->service_charge;
+                        $up['discount_by_user_id'] = NULL;
+                        $up['discount_by_user_name'] = NULL;
+                        $up['discount_remarks'] = NULL;
+                        $up['discount_date'] = NULL;
+                        $up['discount_percent'] = NULL;
+                        $up['discount_amount'] = NULL;
+                        $up['discount_status'] = 0;
+                        ##########  update ipd service cart data
+                        DB::table('ipd_service_carts')->where(['uhid'=>$hospitalDiscount->uhid,'ipid'=>$hospitalDiscount->opid_ipid])->update($up);
+                        ##########  get ipd service cart data
+                        $ipdServiceCarts = DB::table('ipd_service_carts')->where(['uhid'=>$hospitalDiscount->uhid,'ipid'=>$hospitalDiscount->opid_ipid])->where('status','!=',6)->get();
+                        $totalServiceAmount = 0;
+                        foreach($ipdServiceCarts as $ipdServiceCart)
+                        {
+                            $totalServiceAmount += $ipdServiceCart->service_charge;
+                        }
+                        ##########  update ipd discount status & wallet balance amount  
+                        $constUp['ipd_discount_percent'] = 0.00;
+                        $constUp['ipd_discount_amount'] = 0.00;
+                        $constUp['ipd_wallet_balance'] = round($totalServiceAmount);
+                        IPD_Consultation::where(['ip_id'=>$hospitalDiscount->opid_ipid,'member_code'=>$hospitalDiscount->uhid])->update($constUp);
+                    }
+                    if($hospitalDiscount->service_name=='package')
+                    {
+                        $packageUp['discount_percent'] = 0;
+                        $packageUp['discount_amount'] = 0;
+                        IpdTpaPacakageCart::where(['ipid'=>$hospitalDiscount->opid_ipid])->update($packageUp);
                     }
                     ##########  update admin discount approval status  
                     Admin_discount_approval::where(['dis_approval_rec_no'=>$hospitalDiscount->receipt_no])->update(['status'=>2]);
                     ##########  update hospita discount approval status  
                     Hospital_discount_approval::where(['id'=>$postData['hospital_discount_id']])->update(['status'=>2]);
-                    ##########  update ipd discount status & wallet balance amount  
-                    $constUp['ipd_discount_percent'] = 0.00;
-                    $constUp['ipd_discount_amount'] = 0.00;
-                    $constUp['ipd_wallet_balance'] = round($totalServiceAmount);
-                    IPD_Consultation::where(['ip_id'=>$hospitalDiscount->opid_ipid,'member_code'=>$hospitalDiscount->uhid])->update($constUp);
+                    
                     return redirect()->back()->with('success','IPD Hospital Discount Rejected Successfully');
                 }
                 if($postData['discount_for']=='pharmacy' && $pharmacyDiscout==true)

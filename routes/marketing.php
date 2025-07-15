@@ -5,6 +5,8 @@ use App\Http\Controllers\marketing\MarketingMasterController;
 use App\Http\Controllers\marketing\MasterController;
 use App\Http\Controllers\marketing\TransactionController;
 use App\Http\Controllers\marketing\ReportsController;
+use App\Http\Controllers\marketing\AjaxController;
+
 
 
 Route::group(['middleware' => 'auth'], function () {
@@ -12,6 +14,9 @@ Route::group(['middleware' => 'auth'], function () {
     // Route::get('/ot/get_soc_service_master_by_service_head_id', [OTMasterController::class, 'get_soc_service_master_by_service_head_id'])->name('/ot/get_soc_service_master_by_service_head_id');
     Route::group(['prefix'=>'marketing'],function (){
         Route::get('/get-referral-doctor-by-proid', [MarketingMasterController::class, 'get_referral_doctor_by_proid']);
+        Route::group(['prefix'=>'ajax'],function (){
+            Route::get('/getPostedOtDetails', [AjaxController::class, 'getPostedOtDetails']);
+        });
         Route::group(['prefix'=>'master'],function (){
             #########  route for manage pro master
             Route::get('/manage-pro', [MasterController::class, 'manageMarketingPro'])->name('/manage-pro');
@@ -52,6 +57,9 @@ Route::group(['middleware' => 'auth'], function () {
             //  route for store level one data
             Route::get('/final-submit-referral', [TransactionController::class, 'levelFourOpdIpdReferral'])->name('/final-submit-referral');
             Route::post('store-final-submit-referral', [TransactionController::class,'storeLevelFourReferral']);
+
+            Route::get('/ot-incentive', [TransactionController::class, 'ot_incentive'])->name('/ot-incentive');
+            Route::post('/ot-incentive', [TransactionController::class, 'ot_incentive'])->name('/ot-incentive');
         }); 
         ##########  prefix route for ot reports
         Route::group(['prefix'=>'reports/'],function (){

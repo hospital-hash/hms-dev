@@ -6,7 +6,7 @@
     <div class="page-content">
         <div class="page-bar">
             
-        </div>
+        </div> 
         @include('return_response_msessage')  
         <form method="post" action="{{url('account/transaction/payment-cancellation')}}" enctype='multipart/form-data'>
         @csrf      

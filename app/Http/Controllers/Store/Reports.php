@@ -198,7 +198,7 @@ class Reports extends Controller
             $to_date = date("Y-m-d 23:59:59", strtotime($post_data['to_date']));
             // $query = StoreDirectGrnPurchaseCart::query();
             $query = DB::table('store_direct_grn_purchase_carts as sdgpc')
-                     ->select('sdgpc.id as cart_id','sdgpc.created_at as cart_created_at','rquired_qty','ptr_amt','ptr_total_amt','ptr_tax_amt','tax_amt','sdgpc.vendor_name as sdgpc_vendor_name','sdgpc.invoice_no as sdgpc_invoice_no','rquired_qty','sdgpc.grn_number as sdgpc_grn_number','sdgpc.po_no as sdgpc_po_no','sdgpc.grn_type as sdgpc_grn_type','sdgpc.status as sdgpc_status','sdgpc.cancellation_status as sdgpc_cancellation_status',
+                     ->select('sdgpc.id as cart_id','sdgpc.created_at as cart_created_at','rquired_qty','ptr_amt','ptr_total_amt','ptr_tax_amt','tax_amt','sdgpc.vendor_name as sdgpc_vendor_name','sdgpc.invoice_no as sdgpc_invoice_no','rquired_qty','sdgpc.grn_number as sdgpc_grn_number','sdgpc.po_no as sdgpc_po_no','sdgpc.grn_type as sdgpc_grn_type','sdgpc.status as sdgpc_status','sdgpc.cancellation_status as sdgpc_cancellation_status','sdgpc.item_unit_name',
 
                      'invoice_date','challan_no','challan_date','gate_no',
                      
@@ -408,6 +408,41 @@ class Reports extends Controller
             return view('store/reports/store_current_stock_rpt',['results'=>$results,'page_data'=>$page_data]);
         }
     }
+    function store_backdate_stock_rpt(Request $request)
+    {
+        $page_data =  get_current_page_data();
+        if($post_data = $request->all())
+        {
+            $from_date = date("Y-m-d 00:00:00", strtotime($post_data['from_date']));
+            $to_date = date("Y-m-d 23:59:59", strtotime($post_data['from_date']));
+            // $query = StoreGrnBatch::query();
+            $query = DB::table('store_backdate_grn_batches as sbgb')
+                     ->select('sbgb.id as sgb_id','total_quantity','ptr_amt','tax_amt','sbgb.store_store_unit_master_name as item_unit_name','batch_no','model_no',
+                     
+                     'sim.item_name as sim_item_name','sim.company_name as sim_company_name','sim.item_type_id as sim_item_type_id','sim.item_type_name as sim_item_type_name','sim.assets as sim_assets')
+                     ->leftJoin('store_item_masters as sim','sbgb.store_item_master_id','=','sim.id');
+            if($post_data['item_id']!='')
+            {
+                $query->where(['sbgb.item_id'=>$post_data['item_id']]);
+            }
+            if($post_data['item_type_id']!='')
+            {
+                $query->where(['sim.item_type_id'=>$post_data['item_type_id']]);
+            }
+            if($post_data['assets']!='')
+            {
+                $query->where(['sim.assets'=>$post_data['assets']]);
+            }
+            
+            $results = $query->whereBetween('sbgb.created_at',[$from_date,$to_date])->orderBy('sbgb.store_item_master_name','ASC')->get()->toArray();
+            return view('store/reports/store_backdate_stock_rpt',['results'=>$results,'page_data'=>$page_data,'post_data'=>$post_data]);
+        }
+        else
+        {
+            $results = array();
+            return view('store/reports/store_backdate_stock_rpt',['results'=>$results,'page_data'=>$page_data]);
+        }
+    }
     function intra_store_receive(Request $request)
     {
         $page_data =  get_current_page_data();
@@ -598,6 +633,44 @@ class Reports extends Controller
         {
             $results = array();
             return view('store/reports/consumptionReport',['results'=>$results,'page_data'=>$page_data]);
+        }
+    }
+    function department_back_date_stock_rpt(Request $request)
+    {
+        $page_data =  get_current_page_data();
+        if($post_data = $request->all())
+        {
+            $from_date = date("Y-m-d 00:00:00", strtotime($post_data['from_date']));
+            $to_date = date("Y-m-d 23:59:59", strtotime($post_data['from_date']));
+            // $query = StoreGrnDepartmentBatch::query();
+            $query = DB::table('store_backdate_grn_department_batches as sbgdb')
+                     ->select('sbgdb.id as sgdb_id','total_quantity','ptr_amt','tax_amt','item_unit_name','batch_no','model_no','department_name',
+                     
+                     'sim.item_name as sim_item_name','sim.company_name as sim_company_name','sim.item_type_id as sim_item_type_id','sim.item_type_name as sim_item_type_name','sim.assets as sim_assets')
+                     ->leftJoin('store_item_masters as sim','sbgdb.item_master_id','=','sim.id');
+            if($post_data['item_id']!='')
+            {
+                $query->where(['sbgdb.item_master_id'=>$post_data['item_id']]);
+            }
+            if($post_data['intra_store_department_id']!='')
+            {
+                $query->where(['sbgdb.ph_intra_store_id'=>$post_data['intra_store_department_id']]);
+            }
+            if($post_data['item_type_id']!='')
+            {
+                $query->where(['sim.item_type_id'=>$post_data['item_type_id']]);
+            }
+            if($post_data['assets']!='')
+            {
+                $query->where(['sim.assets'=>$post_data['assets']]);
+            }
+            $results = $query->whereBetween('sbgdb.created_at',[$from_date,$to_date])->orderBy('sbgdb.id','DESC')->get();
+            return view('store/reports/department_back_date_stock_rpt',['results'=>$results,'page_data'=>$page_data,'post_data'=>$post_data]);
+        }
+        else
+        {
+            $results = array();
+            return view('store/reports/department_back_date_stock_rpt',['results'=>$results,'page_data'=>$page_data]);
         }
     }
     function department_curr_stock_rpt(Request $request)

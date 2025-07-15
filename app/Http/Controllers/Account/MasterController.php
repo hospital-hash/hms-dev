@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Account;
 
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Account\MasterExpenseController;
+use App\Http\Controllers\Account\MasterAccountController;
 use Illuminate\Http\Request;
 
 use DB;
@@ -12,7 +12,7 @@ use PDF;
 use QRCode;
 error_reporting(0);
 
-class MasterController extends MasterExpenseController
+class MasterController extends MasterAccountController
 {
     public $qr_code_name = '';
     public $current_time_stamps = '';

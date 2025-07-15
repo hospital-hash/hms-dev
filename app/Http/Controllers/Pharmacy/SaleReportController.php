@@ -414,6 +414,7 @@ class SaleReportController extends Controller
                 {
                     $bill_no =  $grn_cart->ph_sale_timestamp;
                 }
+                $itemUnit = (@$grn_cart->item_unit) ? $grn_cart->item_unit : 1;
                 $response_data[] = [
                     'bill_no' =>$bill_no,
                     'receipt_no'=>substr($grn_cart->ph_sale_receipt_no,0,9).$grn_cart->ph_sale_id,
@@ -421,7 +422,7 @@ class SaleReportController extends Controller
                     'patient_id' => ($grn_cart->ph_sale_opid_ipid=='') ? $grn_cart->ph_sale_opid_ipid : $grn_cart->ph_sale_opid_ipid,
                     'receipt_date'=>$grn_cart->cart_created_at,
                     'particulars' => $grn_cart->cart_item_name,
-                    'unit'=>(@$grn_cart->item_unit) ? $grn_cart->item_unit : 1,
+                    'unit'=> $itemUnit,
                     'drug_name'=>$grn_cart->ph_schdule_drug_name,
                     'hsn_code'=>$grn_cart->hsn_code,
                     'batch_no'=>$grn_cart->cart_batch_no,
@@ -430,7 +431,8 @@ class SaleReportController extends Controller
                     'batch_ptr'=>$batch->ptr,
                     'pack_ptr_amt'=>$pack_ptr_amount,
                     'batch_mrp'=>$batch->mrp,
-                    'total_amount'=>$grn_cart->sale_item_amount - $grn_cart->discount_amount,
+                    // 'total_amount'=>$grn_cart->sale_item_amount - $grn_cart->discount_amount,
+                    'total_amount'=>($batch->mrp / $itemUnit) * $grn_cart->loose_quantity, // new candition added by sandeep sir and susil sir required
                     'discount_amount'=>($grn_cart->discount_amount=='') ? 0 : $grn_cart->discount_amount,
                     'tax_amount'=> $rate- ($cgst_amt + $sgst_amt),
                     'cgst'=>$grn_cart->item_cgst,
@@ -504,16 +506,16 @@ class SaleReportController extends Controller
         {
             $from_date = date("Y-m-d 00:00:00", strtotime($post_data['to_date']));
             $to_date = date("Y-m-d 23:59:59", strtotime($post_data['to_date']));
-            $query = DB::table('ph_daily_stocks');
+            $query = DB::table('ph_batch_live_stocks as pbls');
             if($post_data['item_id'] != '')
             {
-                $query->where(['ph_daily_stocks.item_id'=>$post_data['item_id']]);
+                $query->where(['ph_item_id'=>$post_data['item_id']]);
             }
-            $results = $query->select('ph_daily_stocks.item_id as batch_item_id','ph_daily_stocks.mrp as batch_mrp','ph_daily_stocks.ptr as batch_ptr','opening_stock_quantity','closing_quantity','ph_daily_stocks.unit as batch_unit','ph_daily_stocks.item_name as batch_item_name','ph_daily_stocks.batch_no as batch_batch_no' // columns from ph_daily_stocks table
-            ,'ph_item_masters.ph_generic_name as item_ph_generic_name'  // columns from item_master table
+            $results = $query->select('pbls.mrp as batch_mrp','pbls.ptr as batch_ptr','loose_qty','expiry_date','pbls.unit as batch_unit','pbls.item_name as batch_item_name','pbls.batch_no as batch_batch_no' // columns from ph_grn_batch table
+            ,'ph_item_masters.ph_generic_name as item_ph_generic_name'  // columns from ph_grn_batch table
             )
-                            ->join('ph_item_masters','ph_daily_stocks.item_id','ph_item_masters.id')
-                            ->orderBy('ph_daily_stocks.item_name','ASC')->whereBetween('ph_daily_stocks.created_at',[$from_date,$to_date])->get();
+                            ->join('ph_item_masters','pbls.ph_item_id','ph_item_masters.id')
+                            ->orderBy('pbls.item_name','ASC')->whereBetween('pbls.created_at',[$from_date,$to_date])->get();
             return view('pharmacy/pharmacy_current_stock',['page_data'=>$page_data,'results'=>$results,'post_data'=>$post_data]);
         }
         else
@@ -570,9 +572,8 @@ class SaleReportController extends Controller
                 $query->where(['pisrai.type'=>$post_data['issue_type']]);
             }
             $query->select('*')
-                  ->join('ph_intra_store_request_against_issues as pisrai','pisraic.requisition_no','=','pisrai.requisition_no');
-            $results = $query->whereDate('pisraic.created_at','>=',$from_date)->whereDate('pisraic.created_at','<=',$to_date)->orderBy('pisraic.id','ASC')->get();
-            // dd($results);
+                    ->leftJoin('ph_intra_store_request_against_issues as pisrai', 'pisraic.requisition_no', '=', 'pisrai.requisition_no');
+            $results = $query->whereDate('pisraic.created_at','>=',$from_date)->whereDate('pisraic.created_at','<=',$to_date)->where('pisraic.status',1)->groupBy('pisraic.id')->orderBy('pisraic.id','ASC')->get();
             return view('pharmacy/pharmacy_department_issue_report',['page_data'=>$page_data,'results'=>$results,'post_data'=>$post_data]);
         }
         else
@@ -581,4 +582,5 @@ class SaleReportController extends Controller
         }
     }
 }
+// select count(pisraic.id)  from `ph_intra_store_request_against_issue_carts` as `pisraic` LEFT join `ph_intra_store_request_against_issues` as `pisrai` on `pisraic`.`requisition_no` = `pisrai`.`requisition_no` where pisraic.created_at >= '2024-09-28 00:00:00' and pisraic.created_at <= '2024-09-28 23:59:59' order by `pisraic`.`id` asc;
 ?>

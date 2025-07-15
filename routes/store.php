@@ -313,6 +313,9 @@ Route::group(['middleware' => 'auth'], function () {
                 Route::get('/store-current-stock-rpt', [Reports::class, 'store_current_stock_rpt'])->name('store-current-stock-rpt');
                 Route::post('/store-current-stock-rpt', [Reports::class, 'store_current_stock_rpt'])->name('store-current-stock-rpt');
 
+                Route::get('/store-back-date-stock-rpt', [Reports::class, 'store_backdate_stock_rpt'])->name('store-back-date-stock-rpt');
+                Route::post('/store-back-date-stock-rpt', [Reports::class, 'store_backdate_stock_rpt'])->name('store-back-date-stock-rpt');
+
                 Route::get('/intra-store-receive', [Reports::class, 'intra_store_receive'])->name('intra-store-receive');
                 Route::post('/intra-store-receive', [Reports::class, 'intra_store_receive'])->name('intra-store-receive');
 
@@ -335,6 +338,9 @@ Route::group(['middleware' => 'auth'], function () {
                 Route::get('consumption-report', [Reports::class, 'consumptionReport'])->name('consumption-report');
                 Route::post('consumption-report', [Reports::class, 'consumptionReport'])->name('consumption-report');
 
+                Route::get('department-backdate-stock-rpt', [Reports::class, 'department_back_date_stock_rpt'])->name('department-backdate-stock-rpt');
+                Route::post('department-backdate-stock-rpt', [Reports::class, 'department_back_date_stock_rpt'])->name('department-backdate-stock-rpt');
+                
                 Route::get('department-curr-stock-rpt', [Reports::class, 'department_curr_stock_rpt'])->name('department-curr-stock-rpt');
                 Route::post('department-curr-stock-rpt', [Reports::class, 'department_curr_stock_rpt'])->name('department-curr-stock-rpt');
 

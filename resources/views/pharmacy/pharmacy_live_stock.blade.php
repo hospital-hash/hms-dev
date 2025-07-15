@@ -98,7 +98,7 @@
                                             ?>
                                         </td>
                                         <td nowrap>{{$result->expiry_date}}</td>
-                                        <td nowrap><span style="float:right;"><strong>{{number_format($result->batch_mrp,2)}}</strong></span></td>
+                                        <td nowrap><span style="float:right;"><strong>{{$result->batch_mrp}}</strong></span></td>
                                         <td nowrap><span style="float:right;"><strong>{{number_format($result->batch_ptr,2)}}</strong></span></td>
                                         <td nowrap><span style="float:right;"><strong>{{number_format($result->loose_qty,2)}}</strong></span></td>
                                         <td nowrap><span style="float:right;"><strong>{{number_format($mrpLoose,2)}}</strong></span></td>

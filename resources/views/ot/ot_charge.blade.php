@@ -142,14 +142,11 @@
                     </div>
                     <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
                         <label>Service Head </label>
-                        <select class="form-control" disabled>
-                            <option value="">~~ Select One ~~</option>
-                            
-                        </select>
+                        <input type="text" value="{{$results['ot_charge']->service_head_name}}" class="form-control" readonly>
                     </div>
                     <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
                         <label>Service</label>
-                        <input type="text" class="form-control" readonly>
+                        <input type="text" class="form-control" value="{{$results['ot_charge']->service_name}}" readonly>
             
                     </div>
                     <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
@@ -162,35 +159,29 @@
                 <div class="row">
                     <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
                         <label>Doctor</label>
-                        <select class="form-control"  disabled>
-                            <option value="">~~ Select One ~~</option>
-                            
-                        </select>
+                        <input type="text" class="form-control" readonly value="Dr. {{$results['booking_detail']->doctor_name}}">
                     </div>
                     <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
                         <label>Charge</label>
-                        <input type="number" class="form-control" readonly>
+                        <input type="number" class="form-control" readonly value="{{$results['ot_charge']->total_amount}}">
                     </div>
                     <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
                         <label>Per(%)</label>
-                        <select class="form-control" disabled>
-                            <option value="">~~ Select One ~~</option>
-                            
-                        </select>
+                        <input type="text" name="discount_percent" class="form-control allow_only_mobile_number">
                     </div>
-                    <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
+                    <!-- <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
                         <label>Net</label>
-                        <input type="number" class="form-control" value="" readonly>
-                    </div>
+                        <input type="number" class="form-control" value="{{$results['ot_charge']->total_amount}}" readonly>
+                    </div> -->
                     <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">
                         <label><br><br></label>
-                        <a href="javascript:void(0);" class="btn btn-info m-r-20" id="modify_charge_master_for_post_ot">Update</a>
+                        <button type="submit" name="updateCharge" value="1" class="btn btn-info m-r-20" id="modify_charge_master_for_post_ot">Update</button>
                     </div>
                 </div>
                 <p></p>
                 <!-- session services open -->
                 <!--  ot service charge -->
-                @if($charge_id && $timestamps)
+                @if($charge_id && $timestamps && $results['booking_detail']->ipd_tpa_pacakage_cart_id==null)
                 <div class="card" >
                     <div class="card-body ">
                     <div class="table-scrollable" id="sale_print_receipt">
@@ -205,29 +196,37 @@
                                     <th nowrap>Service Date	    </th>
                                     <th nowrap>Doctor  </th>
                                     <th nowrap>Qty</th>
+                                    <th nowrap>Service Charge	  </th>
+                                    <th nowrap>Discount	  </th>
                                     <th nowrap>Net Amount	  </th>
                                     <!-- <th nowrap>Edit </th> -->
-                                    <th nowrap>Delete </th>
+                                    <!-- <th nowrap>Delete </th> -->
                                 </tr>
                             </thead>
                             <tbody>
                                 
                                 <tr>
                                     <td nowrap>1</td>
-                                    <td nowrap>{{$results['booking_detail']->type}}</td>
-                                    <td nowrap>{{$results['booking_detail']->grade}}</td>
+                                    <td nowrap>{{$results['booking_detail']->charge_type}}</td>
+                                    <td nowrap>
+                                        {{($results['booking_detail']->charge_grade) ? 'Primary' : ''}}
+                                        {{($results['booking_detail']->charge_grade) ? 'Secondary' : ''}}
+                                        {{($results['booking_detail']->charge_grade) ? 'Tertiary' : ''}}
+                                    </td>
                                     <td nowrap>{{$results['ot_charge']->service_head_name}}</td>
                                     <td nowrap>{{$results['ot_charge']->service_name}}</td>
                                     <td nowrap><span class="date_of_operation">{{$results['booking_detail']->date_of_operation}}</span></td>
                                     <td nowrap>Dr. {{$results['booking_detail']->doctor_name}}</td>
                                     <td nowrap>1</td>
                                     <td nowrap>{{$results['ot_charge']->total_amount}}</td>
+                                    <td nowrap>{{($results['ot_charge']->total_amount * $results['booking_detail']->discount_percent)/100}}</td>
+                                    <td nowrap>{{$results['ot_charge']->total_amount - ($results['ot_charge']->total_amount * $results['booking_detail']->discount_percent)/100}}</td>
                                     <!-- <td nowrap>
                                         <a href="javascript:void(0);" class="btn btn-info m-r-20">Edit</a>
                                     </td> -->
-                                    <td nowrap>
+                                    <!-- <td nowrap>
                                         <a href="javascript:void(0);" class="btn btn-info m-r-20">Delete</a>
-                                    </td>
+                                    </td> -->
                                 </tr>
                                
                             </tbody>
@@ -288,18 +287,42 @@
                             </table>
                         </div>
                     </div>
-                    <div class="row">
-                        <div class="col-lg-10 col-md-10 col-sm-10 col-xs-10">
+                </div>
+                @endif
+                @if($results['booking_detail']->ipd_tpa_pacakage_cart_id)
+                
+                    <div class="card" >
+                    <div class="card-body">
+                        <div class="table-scrollable">
+                            <table class="table table-striped table-hover full-width"  id="excel_export_data">
+                                <thead>
+                                    <tr class="theade_tr_style" style="font-size: 12px;">
+                                        <th nowrap> Sr No    </th>
+                                        <th nowrap>Package Name	  </th>
+                                        <th nowrap>Price </th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td nowrap>1</td>
+                                        <td nowrap>{{$results['booking_detail']['ipdTpaPackageCart']->mediclaim_surgical_package_name}}</td>
+                                        <td nowrap>{{round($results['booking_detail']['ipdTpaPackageCart']->package_price)}}.00</td>
+                                    </tr>
+                                </tbody>
+                            </table>
                         </div>
-                        <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">                            
-                            <a  href="{{url('ot/transaction/ot-charge')}}" class="btn btn-info m-r-20" style="float:right;">Reset</a>&nbsp;&nbsp;
-                            <button type="submit" class="btn btn-info m-r-20" style="float:right;">Save</button>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-                            
-                        </div>               
                     </div>
                 </div>
-                
                 @endif
+                <div class="row">
+                    <div class="col-lg-10 col-md-10 col-sm-10 col-xs-10">
+                    </div>
+                    <div class="col-lg-2 col-md-2 col-sm-2 col-xs-2">                            
+                        <a  href="{{url('ot/transaction/ot-charge')}}" class="btn btn-info m-r-20" style="float:right;">Reset</a>&nbsp;&nbsp;
+                        <button type="submit" class="btn btn-info m-r-20" style="float:right;">Save</button>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                        
+                    </div>               
+                </div>
                 <!-- ot service charge -->
                 <div class="card">
                     <div class="card-body ">
@@ -361,7 +384,7 @@
                                     <td nowrap>{{$ot_req_booking->schedule_no}}</td>
                                     <td nowrap>{{$ot_req_booking->uhid}}</td>
                                     <td nowrap>
-                                        @if($ot_charge)
+                                        @if($ot_charge || $ot_req_booking->ipd_tpa_pacakage_cart_id)
                                         <a href="{{url('ot/transaction/'.$ot_req_booking->id.'/ot-detail/'.$ot_req_booking->time_stamp)}}"><strong>{{$ot_req_booking->ipid_opid}}</strong></a>
                                         @else
                                         <a href="javascript:void(0)" class="bifercation_info"
@@ -512,7 +535,7 @@
                         </div>
                     </div>
                     <div class="modal-footer">
-                        <a href="" class="btn btn-info m-r-20" id="modify_charge_master_for_post_ot">Close</a>
+                        <a href="" class="btn btn-info m-r-20">Close</a>
                         <!--<button type="submit" class="btn btn-primary">Save</button>-->
                     </div>
                 </div>
@@ -539,12 +562,12 @@
                     <textarea class="form-control" id="remarks" name="remarks" required></textarea>
                   </div>
                   <div class="form-group">
-                    <button type="submit" class="btn btn-info m-r-20" id="modify_charge_master_for_post_ot">Submit</button>
+                    <button type="submit" class="btn btn-info m-r-20" >Submit</button>
                   </div>
                 </form>
               </div>
               <div class="modal-footer">
-                <a href="" class="btn btn-primary" id="modify_charge_master_for_post_ot">Close</a>
+                <a href="" class="btn btn-primary">Close</a>
                 
               </div>
             </div>

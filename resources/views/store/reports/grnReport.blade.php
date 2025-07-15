@@ -79,6 +79,7 @@
                                         <th> Challan Date</th>
                                         <th> Item</th>
                                         <th> Item Type</th>
+                                        <th> Unit</th>
                                         <th> Qty</th>
                                         <th>Item Prize	</th>
                                         <th> Tax (%)	</th>
@@ -112,6 +113,7 @@
                                         <td nowrap>{{$result->challan_date}}</td>
                                         <td nowrap>{{$result->sim_item_name}}</td>
                                         <td nowrap>{{$result->item_type_name}}</td>
+                                        <td nowrap>{{$result->item_unit_name}}</td>
                                         <td nowrap align="right"><strong>{{$result->rquired_qty}}</strong></td>
                                         <td nowrap align="right"><strong>{{number_format($result->ptr_amt)}}.00</strong></td>
                                         <td nowrap align="right"><strong>{{number_format($result->tax_amt)}} %</strong></td>
@@ -135,7 +137,7 @@
                                     </tr>
                                     <?php } ?>
                                     <tr>
-                                        <td colspan="8"></td>
+                                        <td colspan="9"></td>
                                         <td align="right"><strong>Total</strong></td>
                                         <td align="right"><strong>{{number_format($total_qty)}}.00</strong></td>
                                         <td align="right"><strong>{{number_format($total_ptr_amt)}}.00</strong></td>

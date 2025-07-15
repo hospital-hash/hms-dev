@@ -352,15 +352,20 @@
                                 </div>
                                 <div class="col-lg-1 col-md-2 col-sm-1 col-xs-1">
                                     <label> Charge</label>
+                                    <!-- <input type="number" class="form-control ipd_service_charge" value="" readonly id="ipd_service_charge" name="ipd_service_charge" required> -->
                                     <input type="number" class="form-control ipd_service_charge" value="" readonly id="ipd_service_charge" name="ipd_service_charge" required>
+                                    <input type="hidden" class="form-control ipd_service_charge" value="" readonly id="hdn_ipd_service_charge">
                                 </div>
                                 <div class="col-lg-1 col-md-2 col-sm-1 col-xs-1">
                                     <label>Quantity</label>
-                                    <input type="number" class="form-control" value="1" readonly id="quantity" name="quantity" required>
+                                    <!-- <input type="number" class="form-control" value="1" id="quantity" name="quantity" required> -->
+                                    <input type="text" class="form-control allow_only_mobile_number opd_ipd_service_qty" value="1" id="quantity" name="quantity" data-service_type="ipd" required="" maxlength="10">
                                 </div>
                                 <div class="col-lg-1 col-md-2 col-sm-1 col-xs-1">
                                     <label>Net Amt</label>
+                                    <!-- <input type="number" class="form-control net_ipd_service_charge" value="" readonly id="net_ipd_service_charge" name="net_ipd_service_charge" required> -->
                                     <input type="number" class="form-control net_ipd_service_charge" value="" readonly id="net_ipd_service_charge" name="net_ipd_service_charge" required>
+                                    <input type="hidden" class="form-control net_ipd_service_charge" value="" readonly id="hdn_net_ipd_service_charge">
                                 </div>
                             </div>
                             <div class="row">
@@ -460,7 +465,7 @@
                                             <td> {{$service_master->source}}</td>
                                             <td>Dr. {{$doctor->first_name.' '.$doctor->middle_name.' '.$doctor->last_name}}</td>
                                             <td>{{$ipd_service_cart->service_charge}}</td>
-                                            <td>1</td>
+                                            <td>{{$ipd_service_cart->qunatity}}</td>
                                             <td>{{$ipd_service_cart->ipd_service_charge}}</td>
                                             <!-- <td>{{$ipd_service_cart->created_at}}</td> -->
                                             <input type="hidden" class="sum_total_amt" value="<?php $total_amt += $ipd_service_cart->ipd_service_charge;?>" >

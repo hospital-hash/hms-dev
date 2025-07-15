@@ -13,11 +13,19 @@ use App\Models\Account\{
     AccountReferralDoctorPayment,
     AccountReferralDoctorPaymentCart,
     Account_counter_verify,
+    AccountIncentiveDoctorPayment
 };
-use App\Models\Referral_by_master;
+use App\Models\Referral_by_master; 
 use App\Models\Hospital\Hospital_payment_cancellation;
 use DB;
 use Illuminate\Support\Str;
+use App\Models\Incentive\{
+    Incentive_doctor_incentive,
+    Incentive_doctor_incentive_cart,
+};
+use App\Http\Controllers\Account\MasterAccountController;
+use App\Models\Incentive\Incentive_incentive_master;
+
 
 error_reporting(0);
 class TransactonController extends Controller
@@ -379,13 +387,488 @@ class TransactonController extends Controller
             return view('account/transactions/payment_cancellation');
         }
     }
-    function incentive_doctor_payment(Request $request,$uid='',$timestmp='')
+    function incentive_payments(Request $request, MasterAccountController $masterAccountController, string $uid = '', string $timestmp = '')
+    // : \Illuminate\View\View
     {
         $page_data = get_current_page_data();
-        $page_data['results'] = DB::table('incentive_doctor_incentives')->where(['status'=>1])->get();
+        $page_data['results'] = Incentive_doctor_incentive::with('incentiveCart')->where(['status'=>1])->get();
         if($uid==true && $timestmp==true)
         {
-            $page_data['row'] = DB::table('incentive_doctor_incentives')->where(['status'=>1,'uid'=>$uid])->first();
+            $page_data['row'] = Incentive_doctor_incentive::where(['status'=>1,'uid'=>$uid])
+            ->with(['incentiveCart'=>function($query){
+                $query->select('uid','receipt_no', 'order_id','module','uhid','ipid_opid','company_id','request_type','doctor_id','patient_name','company_name','department_name','total_paid_amount_for_patient','total_due_amount_for_patient','patient_total_charge_for_incentive','doctor_incentive_amount_for_patient','patient_percent','patient_share','settle_patient_share','patient_settlement_status','patient_settlement_status')
+                      ->where(['status'=> 1,'module'=>'ipd']);
+            }])
+            ->first();
+            foreach($page_data['row']->incentiveCart as $cart)
+            {
+                $cartData = [
+                    'module' =>$cart->module,
+                    'uid' =>$cart->uid,
+                    'uhid' =>$cart->uhid,
+                    'ipid_opid' =>$cart->ipid_opid,
+                    'company_id' => $cart->company_id,
+                    'request_type' => $cart->request_type,
+                    'doctor_id'=>$cart->doctor_id,
+                    'patient_name' => $cart->patient_name,
+                    'company_name' => $cart->company_name,
+                    'department_name' => $cart->department_name,
+                    'total_paid_amount_for_patient' =>$cart->total_paid_amount_for_patient,
+                    'total_due_amount_for_patient' => $cart->total_due_amount_for_patient,
+                    'patient_total_charge_for_incentive' => $cart->patient_total_charge_for_incentive,
+                    'doctor_incentive_amount_for_patient'=>$cart->doctor_incentive_amount_for_patient,
+                    'patient_percent' => $cart->patient_percent,
+                    'patient_share' => $cart->patient_share,
+                    'settle_patient_share' => $cart->settle_patient_share,
+                    'patient_settlement_status' => $cart->patient_settlement_status,
+                ];
+                $page_data['patientIncentive'][] = $masterAccountController->calculateIpdIncentiveCommission($cartData);
+            }
+        }
+        // dd($page_data['patientIncentive']);
+        return view('account/transactions/incentive_payment',['page_data'=>$page_data,'id'=>$id,'timestamp'=>$timestmp]);
+    }
+    function store_incentive_payment(Request $request,MasterAccountController $masterAccountController,$uid='',$timestmp='')
+    {
+        if($post_data = $request->post())
+        {
+            $validated = $request->validate([
+                'payment_mode' => 'required',
+                'remarks' => 'required',
+                'incentive_tds_percent' => 'required',
+            ]);
+            $row = Incentive_doctor_incentive::where(['status'=>1,'uid'=>$uid])
+            ->with(['incentiveCart'=>function($query) use ($post_data){
+                $query->select('uid','receipt_no', 'order_id','module','uhid','ipid_opid','company_id','request_type','doctor_id','patient_name','company_name','department_name','total_paid_amount_for_patient','total_due_amount_for_patient','patient_total_charge_for_incentive','doctor_incentive_amount_for_patient','patient_percent','patient_share','settle_patient_share','patient_settlement_status')
+                    ->whereIn('uid',$post_data['cartUuid'])
+                    ->where(['status'=> 1]);
+            }])
+            ->first();
+            $settleUuId = [];
+            if($row==true && count($row->incentiveCart)>0)
+            {
+                if($request->incentive_tds_percent>100)
+                {
+                    return redirect()->back()->with(['error'=>"Invalid TDS Amount."]);
+                }
+                $flag = 0;
+                foreach($row->incentiveCart as $cart)
+                {
+                    $cartData = [
+                        'module' =>$cart->module,
+                        'uid' =>$cart->uid,
+                        'uhid' =>$cart->uhid,
+                        'ipid_opid' =>$cart->ipid_opid,
+                        'company_id' => $cart->company_id,
+                        'request_type' => $cart->request_type,
+                        'doctor_id'=>$cart->doctor_id,
+                        'patient_name' => $cart->patient_name,
+                        'company_name' => $cart->company_name,
+                        'department_name' => $cart->department_name,
+                        'total_paid_amount_for_patient' =>$cart->total_paid_amount_for_patient,
+                        'total_due_amount_for_patient' => $cart->total_due_amount_for_patient,
+                        'patient_total_charge_for_incentive' => $cart->patient_total_charge_for_incentive,
+                        'doctor_incentive_amount_for_patient'=>$cart->doctor_incentive_amount_for_patient,
+                        'patient_percent' => $cart->patient_percent,
+                        'patient_share' => $cart->patient_share,
+                        'settle_patient_share' => $cart->settle_patient_share,
+                        'patient_settlement_status' => $cart->patient_settlement_status,
+                    ];
+                    $page_data['patientIncentive'][] = $masterAccountController->calculateIpdIncentiveCommission($cartData);
+                }
+                foreach(@$page_data['patientIncentive'] as $consult)
+                {
+                    if($consult['request_type']=='admitted' && $consult['incentive_status']=='Paid')
+                    {
+                            $patient_charge_for_incentive = $consult['patient_total_charge_for_incentive'];
+                            $total_paid_amount_for_patient += $consult['totalPatientPaid'];
+                            $total_due_amount_for_patient += $consult['totalOutStanding'];
+                            $patient_total_charge_for_incentive += $patient_charge_for_incentive;
+                    }
+                }
+
+                $doctor = get_member_selected_rows_by_member_code($row->doctor_id);
+                $doctor_incentive_amount_for_patient = (($patient_total_charge_for_incentive - $doctor->current_salary)*$doctor->incentive_percent)/100;
+                $doctor_incentive_amount_for_patient = ($doctor_incentive_amount_for_patient>0) ? $doctor_incentive_amount_for_patient : 0;
+                #################################################################################
+                foreach(@$page_data['patientIncentive'] as $consult)
+                {
+                    $patient_total_charge_for_incentive = 0;$settlePatientShare = $settlePatientPercent = 0;
+                    $patientPercent = $patientShare = $settlePatientShare = $settlePatientPercent = 0;
+                    if($consult['request_type']=='admitted')
+                    {
+                        $total_hosptal_charge_after_discount += $consult['hospitalCharge'];
+                        $total_pharmacy_charge_after_discount += $consult['totalPharmacyChargeAfterDiscount'];
+                        $total_implant_charge_after_discount += $consult['implantChargeAfterDiscount'];
+                        $total_patient_bill_amt += $consult['totalPatientBill'];
+                        $total_paid_amount += $consult['totalPatientPaid'];
+                        $total_tds_amount += $consult['totalTds'];
+                        $total_refund_amount += $consult['totalRefund'];
+                        $total_due_amount += $consult['totalOutStanding'];
+                        $consult['patient_total_charge_for_incentive'];
+                        $total_patient_total_charge_for_incentive += $consult['patient_total_charge_for_incentive'];
+                        $total_free_patient_total_charge_for_incentive += $consult['free_patient_total_charge_for_incentive'];
+
+                        
+                        $patient_charge_for_incentive = $consult['patient_total_charge_for_incentive'];
+                        $patient_total_charge_for_incentive += $patient_charge_for_incentive;
+
+                        $patientPercent = $consult['patient_percent'];//($consult['totalPatientPaid'] + $consult['totalOutStanding'])/($total_paid_amount_for_patient+$total_due_amount_for_patient);
+                            // $patientPercent = floor($patientPercent * 100) / 100;
+                        $patientShare = $consult['patient_share'];//$patientPercent*$doctor_incentive_amount_for_patient;
+                    }
+                    $settle_total_patient_total_charge_for_incentive += $consult['settle_patient_total_charge_for_incentive'];
+                    $settle_total_free_patient_total_charge_for_incentive += $consult['settle_free_patient_total_charge_for_incentive'];
+                    if($consult['settlementStatus']==1 && $consult['settle_incentive_status']=='Paid')
+                    {
+                        $settlePatientPercent = $consult['patient_percent'];//($consult['totalPatientPaid'] + $consult['totalOutStanding'])/($total_paid_amount_for_patient+$total_due_amount_for_patient);
+                        // $settlePatientPercent = floor($settlePatientPercent * 100) / 100;
+                        $settlePatientShare = $consult['patient_share'];//$settlePatientPercent*$doctor_incentive_amount_for_patient;
+                    }
+                    ///////////////////////////////////////////////////////////////////////////////////
+                    $totalPersonalIncAmount += $consult['personalIncAmount'];
+                    $totalSettlePersonalIncAmt += $consult['settlePersonalIncAmount'];
+                    $totalInterDeptIncAmount += $consult['interDeptIncAmount'];
+                    $totalSettleInterDeptIncAmt += $consult['settleInterDeptIncAmount'];
+                    ###################################################################################
+                    if($consult['settlementStatus']==1)
+                    {
+                        $settleUuId[] = $consult['uid'];
+                        $settleCart['ipd_paid_amt'] = $consult['totalPatientPaid'];
+                        $settleCart['ipd_tds_amount'] = $consult['totalTds'];
+                        $settleCart['ipd_refund_amount'] = $consult['totalRefund'];
+                        $settleCart['ipd_hospital_amt'] = $consult['hospitalCharge'];
+                        $settleCart['ipd_hospital_discount'] = $consult['hospitalDiscount'];
+                        $settleCart['ipd_pharmacy_amt'] = $consult['totalPharmacyCharge'];
+                        $settleCart['ipd_pharmacy_discount'] = $consult['totalPharmacyDiscount'];
+                        $settleCart['ipd_implant_amt'] = $consult['implantBill'];
+                        $settleCart['ipd_implant_discount'] = $consult['implantDiscount'];
+                        $settleCart['ipd_due_amount'] = $consult['totalOutStanding'];
+                        $settleCart['total_commission_amount'] = $consult['patient_total_charge_for_incentive'];
+                        $settleCart['free_commission_amount'] = $consult['free_patient_total_charge_for_incentive'];
+                        $settleCart['status'] = 3;
+                        Incentive_doctor_incentive_cart::where(['uid'=>$consult['uid']])->update($settleCart);
+                    }
+                    // $settle_total_patient_share += $settlePatientShare;
+                    $patientPaidTds = $consult['totalPatientPaid'] + $consult['totalTds'];
+                    $patientTotalBill = $consult['totalPatientBill'] ?? 0;
+                    $newSharePercent = $newShareAmount = $shareDeduction = 0;
+                    if($consult['patient_settlement_status']==1)
+                    {
+                        $settlePatientShare = $settlePatientShare;
+                    }
+                    else
+                    {
+                        $newSharePercent = ($patientTotalBill > 0) ? ($patientPaidTds / $patientTotalBill) : 0;
+
+                        $newShareAmount = $settlePatientShare * $newSharePercent;
+                        $shareDeduction = $patientShare - $newShareAmount;
+                        $settlePatientShare = $newShareAmount;
+                    }
+
+                    $settle_total_patient_share += $settlePatientShare;
+                }
+                ///// all incentive amount calculation
+                $doctor = get_member_selected_rows_by_member_code($row->doctor_id);
+                $doctor_incentive_amount = (($total_patient_total_charge_for_incentive - $doctor->current_salary)*$doctor->incentive_percent)/100;
+                $doctor_incentive_amount = ($doctor_incentive_amount>0) ? $doctor_incentive_amount : 0;
+                $doctor->personal_incentive_percent;
+                $persnoalIncentiveAmount = ($doctor_incentive_amount * $doctor->personal_incentive_percent)/100;
+                /////   settle incentive amount calculation
+                $doctor = get_member_selected_rows_by_member_code($row->doctor_id);
+                $settle_doctor_incentive_amount = (($settle_total_patient_total_charge_for_incentive - $doctor->current_salary)*$doctor->incentive_percent)/100;
+                $settle_doctor_incentive_amount = ($settle_doctor_incentive_amount>0) ? $settle_doctor_incentive_amount : 0;
+                $doctor->personal_incentive_percent;
+
+                $totalIncentiveAmount = round($doctor_incentive_amount + $total_free_patient_total_charge_for_incentive + $totalPersonalIncAmount + $totalInterDeptIncAmount);
+                
+                // $totalSettleIncentiveAmount = round($settle_doctor_incentive_amount + $settle_total_free_patient_total_charge_for_incentive + $totalSettlePersonalIncAmt + $totalSettleInterDeptIncAmt);
+                // echo $settle_total_patient_share.' - '.$settle_total_free_patient_total_charge_for_incentive.' - '.$totalSettlePersonalIncAmt.' - '.$totalSettleInterDeptIncAmt; 
+                // echo "<br>";
+                $totalSettleIncentiveAmount = round($settle_total_patient_share + $settle_total_free_patient_total_charge_for_incentive + $totalSettlePersonalIncAmt + $totalSettleInterDeptIncAmt); 
+                $uuid = Str::uuid()->toString();
+                $receipt_no = global_hospital_receipt_no();
+                $billNo = get_today_order_id('COMMB', 'incentive_doctor_incentives');
+                $ins = new AccountIncentiveDoctorPayment();
+                $ins->uid = $uuid;
+                $ins->idi_id = $row->id;
+                $ins->bill_no = $billNo;
+                $ins->receipt_no = $receipt_no;
+                $ins->module = $row->module;
+                $ins->doctor_id = $row->doctor_id;
+                $ins->doctor_name = $row->doctor_name;
+                $ins->total_incentive_commission_amount = $totalIncentiveAmount;
+                $ins->total_free_patient_commission_amt = $total_free_patient_total_charge_for_incentive;
+                $ins->total_personal_incentive_amount = $totalPersonalIncAmount;
+                $ins->total_inter_department_incentive_amount = $totalInterDeptIncAmount;
+                $ins->settle_incentive_commission_amount = $totalSettleIncentiveAmount;
+                $ins->settle_free_patient_commission_amt = $settle_total_free_patient_total_charge_for_incentive;
+                $ins->settle_personal_incentive_amount = $totalSettlePersonalIncAmt;
+                $ins->settle_inter_department_incentive_amount = $totalSettleInterDeptIncAmt;
+                $ins->other_commission_amount = 0;
+                $ins->created_by_id = Auth()->User()->id;
+                $ins->created_by_name = Auth()->User()->name;
+                $ins->status = 0;                    
+                $ins->tds_percent = $request->incentive_tds_percent;
+                $ins->account_bill_no = $billNo;
+                $ins->account_receipt_no = $receipt_no;
+                $ins->account_remarks = $post_data['remarks'];
+                $ins->payment_mode = $post_data['payment_mode'];
+                $ins->bank_id = $post_data['bank_id'];
+                $ins->cheque_date = $post_data['cheque_date'];
+                $ins->check_number = $post_data['check_number'];
+                $ins->online_payment_type_id = $post_data['online_payment_type_id'];
+                $ins->online_card_number = $post_data['online_card_number'];
+                $ins->online_bank_id = $post_data['online_bank_id'];
+                $ins->online_reference_no = $post_data['online_reference_no'];
+                $ins->upi_number = $post_data['upi_number'];
+                $ins->payment_by_id = Auth()->User()->id;
+                $ins->payment_by_name = Auth()->User()->name;
+                $ins->payment_date = date('Y-m-d H:i:s');
+                $ins->status = 1;
+                $ins->save();
+                $account_incentive_doctor_payment_id = DB::getPdo()->lastInsertId();
+                // update cart table as with bill no
+                
+                $upCart['account_incentive_doctor_payment_id'] = $account_incentive_doctor_payment_id;
+                $qry = Incentive_doctor_incentive_cart::where(['receipt_no'=>$row->receipt_no,'account_incentive_doctor_payment_id'=>null])->get();
+                if(!$qry)
+                {
+                    AccountIncentiveDoctorPayment::where(['id'=>$id])->update(['status'=>2]);
+                }
+                Incentive_doctor_incentive_cart::whereIn('uid',$settleUuId)->update($upCart);
+                $account_total_incentive = $totalSettleIncentiveAmount +  $row->account_total_incentive;
+                Incentive_doctor_incentive::where(['id'=>$row->id])->update(['account_total_incentive'=>$account_total_incentive]);
+                $otherUrl = '/account/transaction/'.$uuid.'/account-incentive-doctor-payment-invoice/'.$account_incentive_doctor_payment_id;
+                return redirect('account/transaction/incentive-doctor-payment')->with(['success'=>'Doctor Incentive Payment done Successfully.','other_url'=>$otherUrl]);
+            
+            }
+            else
+            {
+                return redirect('account/transaction/incentive-doctor-payment')->with('error','Invalid Data.');
+            }
+            
+        }
+    }
+    function incentive_doctor_payment(Request $request, MasterAccountController $masterAccountController, string $uid = '', string $timestmp = ''): \Illuminate\View\View
+    {
+        // $page_data = get_current_page_data();
+        // $page_data['results'] = AccountIncentiveDoctorPayment::with('incentiveDoctorIncentiveCarts')->where(['status'=>0])->get();
+        // if($uid==true && $timestmp==true)
+        // {
+        //     $page_data['row'] = AccountIncentiveDoctorPayment::with('incentiveDoctorIncentiveCarts')->where(['status'=>0,'uid'=>$uid])->first();
+        // }
+        $page_data = get_current_page_data();
+        $page_data['results'] = Incentive_doctor_incentive::with('incentiveCart')->where(['status'=>1])->get();
+        if($uid==true && $timestmp==true)
+        {
+            $page_data['row'] = Incentive_doctor_incentive::where(['status'=>1,'uid'=>$uid])
+            ->with(['incentiveCart'=>function($query){
+                $query->select('uid','receipt_no', 'order_id','module','uhid','ipid_opid','company_id','request_type','doctor_id','patient_name','company_name','department_name','total_paid_amount_for_patient','total_due_amount_for_patient','patient_total_charge_for_incentive','doctor_incentive_amount_for_patient','patient_percent','patient_share','settle_patient_share','patient_settlement_status')
+                      ->where(['status'=> 1,'module'=>'ipd']);
+            }])
+            ->first();
+            foreach($page_data['row']->incentiveCart as $cart)
+            {
+                $cartData = [
+                    'module' =>$cart->module,
+                    'uid' =>$cart->uid,
+                    'uhid' =>$cart->uhid,
+                    'ipid_opid' =>$cart->ipid_opid,
+                    'company_id' => $cart->company_id,
+                    'request_type' => $cart->request_type,
+                    'doctor_id'=>$cart->doctor_id,
+                    'patient_name' => $cart->patient_name,
+                    'company_name' => $cart->company_name,
+                    'department_name' => $cart->department_name,
+                    'total_paid_amount_for_patient' =>$cart->total_paid_amount_for_patient,
+                    'total_due_amount_for_patient' => $cart->total_due_amount_for_patient,
+                    'patient_total_charge_for_incentive' => $cart->patient_total_charge_for_incentive,
+                    'doctor_incentive_amount_for_patient'=>$cart->doctor_incentive_amount_for_patient,
+                    'patient_percent' => $cart->patient_percent,
+                    'patient_share' => $cart->patient_share,
+                    'settle_patient_share' => $cart->settle_patient_share,
+                    'patient_settlement_status' => $cart->patient_settlement_status,
+                ];
+                $page_data['patientIncentive'][] = $masterAccountController->calculateIpdIncentiveCommission($cartData);
+            }
+
+            foreach(@$page_data['patientIncentive'] as $consult)
+            {
+                if($consult['request_type']=='admitted' && $consult['incentive_status']=='Paid')
+                {
+                        $patient_charge_for_incentive = $consult['patient_total_charge_for_incentive'];
+                        $total_paid_amount_for_patient += $consult['totalPatientPaid'];
+                        $total_due_amount_for_patient += $consult['totalOutStanding'];
+                        $patient_total_charge_for_incentive += $patient_charge_for_incentive;
+                }
+            }
+
+            $doctor = get_member_selected_rows_by_member_code($page_data['row']->doctor_id);
+            $doctor_incentive_amount_for_patient = (($patient_total_charge_for_incentive - $doctor->current_salary)*$doctor->incentive_percent)/100;
+            $doctor_incentive_amount_for_patient = ($doctor_incentive_amount_for_patient>0) ? $doctor_incentive_amount_for_patient : 0;
+            #################################################################################
+            foreach(@$page_data['patientIncentive'] as $consult)
+            {
+                if($consult['request_type']=='admitted' || $consult['request_type']=='personal')
+                {
+                    $patient_total_charge_for_incentive = 0;$settlePatientShare = $settlePatientPercent = $settleOtherPatientShare = 0;
+                    $patientPercent = $patientShare = $settlePatientShare = $settlePatientPercent = 0;
+                    if($consult['incentive_status']=='Paid')
+                    {
+                        $total_hosptal_charge_after_discount += $consult['hospitalCharge'];
+                        $total_pharmacy_charge_after_discount += $consult['totalPharmacyChargeAfterDiscount'];
+                        $total_implant_charge_after_discount += $consult['implantChargeAfterDiscount'];
+                        $total_patient_bill_amt += $consult['totalPatientBill'];
+                        $total_paid_amount += $consult['totalPatientPaid'];
+                        $total_tds_amount += $consult['totalTds'];
+                        $total_refund_amount += $consult['totalRefund'];
+                        $total_due_amount += $consult['totalOutStanding'];
+                        $total_write_of_amount += $consult['totalWriteOfAmount'];
+                        $consult['patient_total_charge_for_incentive'];
+                        
+                        $patient_charge_for_incentive = $consult['patient_total_charge_for_incentive'];
+                        $patient_total_charge_for_incentive += $patient_charge_for_incentive;
+
+                        $patientPercent = $consult['patient_percent'];//($consult['totalPatientPaid'] + $consult['totalOutStanding'])/($total_paid_amount_for_patient+$total_due_amount_for_patient);
+                            // $patientPercent = floor($patientPercent * 100) / 100;
+                        $patientShare = $consult['patient_share'];//$patientPercent*$doctor_incentive_amount_for_patient;
+                    }
+                    $total_patient_total_charge_for_incentive += $consult['patient_total_charge_for_incentive'];
+                    $total_free_patient_total_charge_for_incentive += $consult['free_patient_total_charge_for_incentive'];
+                    $settle_total_patient_total_charge_for_incentive += $consult['settle_patient_total_charge_for_incentive'];
+                    $settle_total_free_patient_total_charge_for_incentive += $consult['settle_free_patient_total_charge_for_incentive'];
+                    // if($consult['settlementStatus']==1 && $consult['settle_incentive_status']=='Paid')
+                    // {
+                    //     $settlePatientPercent = $consult['patient_percent'];//($consult['totalPatientPaid'] + $consult['totalOutStanding'])/($total_paid_amount_for_patient+$total_due_amount_for_patient);
+                    //     // $settlePatientPercent = floor($settlePatientPercent * 100) / 100;
+                    //     // $settlePatientShare = $consult['patient_share'];//$settlePatientPercent*$doctor_incentive_amount_for_patient;
+                    //     if($consult['request_type']=='admitted')
+                    //     {
+                    //         $settlePatientShare = $consult['settle_patient_share'];
+                    //     }
+                    //     else
+                    //     {
+                    //         $settleOtherPatientShare = $consult['settle_patient_share'];
+                    //     }
+                        
+                    // }
+                    if($consult['settlementStatus']==1 && $consult['settle_incentive_status']=='Paid')
+                    {    
+                        $denominator = $total_paid_amount_for_patient + $total_due_amount_for_patient;
+                        if ($denominator != 0) {
+                            $settlePatientPercent = ($consult['totalPatientPaid'] + $consult['totalOutStanding']) / $denominator;
+                        } else {
+                            $settlePatientPercent = 0; // or null or handle as needed
+                        }
+                        // $settlePatientPercent = floor($settlePatientPercent * 100) / 100;
+                        //$settlePatientPercent*$doctor_incentive_amount_for_patient;
+                        if($consult['request_type']=='admitted')
+                        {
+                            $settlePatientShare = $consult['settle_patient_share'];
+                        }
+                    }
+                    // echo $patientPercent.' - '.$consult['settlementStatus'].'<br>';
+                    ##### condition for other
+                    if($consult['settlementStatus']==1)
+                    {
+                        
+                        if($consult['request_type']!='admitted')
+                        {
+                            if($consult['settle_patient_share']==0)
+                            {
+                                // $newPersonalSettleSharePercent = ($totalPatientBill > 0) ? (($totalPatientPaid + $totalTds - $totalRefund) / $totalPatientBill) : 0;
+                                // $totalPatientBill = $patientBill['totalNetCharge'];
+                                // $totalPatientPaid = $patientBill['totalPaidAmount'];
+                                // $totalTds = $patientBill['totalTdsAmount'];
+                                // $totalRefund = $patientBill['totalRefundAmount'];
+                                // echo 'tb: '.$consult['totalPatientBill'] .' - '. $consult['totalPatientPaid'] .'-'. $consult['totalTds'] .'-'. $consult['totalRefund'] .' - '. $consult['totalPatientBill'];
+
+                                $newOtherSettleSharePercent = ($consult['totalPatientBill'] > 0) ? (($consult['totalPatientPaid'] + $consult['totalTds'] - $consult['totalRefund']) / $consult['totalPatientBill']) : 0;;
+                                
+                                // $newPersonalSettleShareAmount = $settlePersonalPatientShare * $newPersonalSettleSharePercent;
+                                // echo $patientShare;
+                                $settleOtherPatientShare =  $patientShare * $newOtherSettleSharePercent;
+                                
+                                // echo $patientPercent.' - '.$doctor_incentive_amount_for_patient;
+                                // $settleOtherPatientShare = $patientPercent*$doctor_incentive_amount_for_patient;
+                            }
+                            else
+                            {
+                                $settleOtherPatientShare = $consult['settle_patient_share'];
+                                
+                            }
+                        }
+                    }
+                }
+                ///////////////////////////////////////////////////////////////////////////////////
+                $totalPersonalIncAmount += $consult['personalIncAmount'];
+                $totalSettlePersonalIncAmt += $settleOtherPatientShare;//$consult['settlePersonalIncAmount'];
+                $totalInterDeptIncAmount += $consult['interDeptIncAmount'];
+                $totalSettleInterDeptIncAmt += $consult['settleInterDeptIncAmount'];
+                // $settle_total_patient_share += $settlePatientShare;
+                $patientPaidTds = $consult['totalPatientPaid'] + $consult['totalTds'];
+                $patientTotalBill = $consult['totalPatientBill'] ?? 0;
+                $newSharePercent = $newShareAmount = $shareDeduction = 0;
+                // if($consult['patient_settlement_status']==1)
+                // {
+                //     $settlePatientShare = $settlePatientShare;
+                // }
+                // else
+                // {
+                //     $newSharePercent = ($patientTotalBill > 0) ? ($patientPaidTds / $patientTotalBill) : 0;
+
+                //     $newShareAmount = $settlePatientShare * $newSharePercent;
+                //     $shareDeduction = $patientShare - $newShareAmount;
+                //     $settlePatientShare = $newShareAmount;
+                // }
+                if($consult['patient_settlement_status']==1)
+                {
+                    $settlePatientShare = $settlePatientShare;
+                    $newSharePercent = ($patientTotalBill > 0) ? (($patientPaidTds - $consult['totalRefund']) / $patientTotalBill) : 0;
+                    $newShareAmount = $settlePatientShare * $newSharePercent;
+                }
+                else
+                {
+                    $newSharePercent = ($patientTotalBill > 0) ? (($patientPaidTds - $consult['totalRefund']) / $patientTotalBill) : 0;
+                    $newShareAmount = $settlePatientShare * $newSharePercent;
+                    $shareDeduction = $patientShare - $newShareAmount;
+                    $settlePatientShare = $newShareAmount;
+                }
+                
+
+                $settle_total_patient_share += $newShareAmount;
+            }
+            // dd($settle_total_patient_share);
+            ///// all incentive amount calculation
+            $doctor = get_member_selected_rows_by_member_code($page_data['row']->doctor_id);
+            $doctor_incentive_amount = (($total_patient_total_charge_for_incentive - $doctor->current_salary)*$doctor->incentive_percent)/100;
+            $doctor_incentive_amount = ($doctor_incentive_amount>0) ? $doctor_incentive_amount : 0;
+            $doctor->personal_incentive_percent;
+            $persnoalIncentiveAmount = ($doctor_incentive_amount * $doctor->personal_incentive_percent)/100;
+            /////   settle incentive amount calculation
+            $doctor = get_member_selected_rows_by_member_code($page_data['row']->doctor_id);
+            $settle_doctor_incentive_amount = (($settle_total_patient_total_charge_for_incentive - $doctor->current_salary)*$doctor->incentive_percent)/100;
+            $settle_doctor_incentive_amount = ($settle_doctor_incentive_amount>0) ? $settle_doctor_incentive_amount : 0;
+            $doctor->personal_incentive_percent;
+            $page_data['total_write_of_amount'] = $total_write_of_amount;
+            $page_data['totalIncentiveAmount'] = round($doctor_incentive_amount + $total_free_patient_total_charge_for_incentive + $totalPersonalIncAmount + $totalSettleInterDeptIncAmt);
+            // $page_data['totalSettleIncentiveAmount'] = round($settle_doctor_incentive_amount + $settle_total_free_patient_total_charge_for_incentive + $totalSettlePersonalIncAmt + $totalSettleInterDeptIncAmt); 
+            $page_data['totalSettleIncentiveAmount'] = round($settle_total_patient_share + $settle_total_free_patient_total_charge_for_incentive + $totalSettlePersonalIncAmt + $totalSettleInterDeptIncAmt); 
+            $page_data['total_free_patient_total_charge_for_incentive'] = $total_free_patient_total_charge_for_incentive; 
+            $page_data['totalPersonalIncAmount'] = $totalPersonalIncAmount;        
+            $page_data['totalInterDeptIncAmount'] = $totalInterDeptIncAmount;
+        }
+
+        return view('account/transactions/incentive_doctor_payment',['page_data'=>$page_data,'id'=>$id,'timestamp'=>$timestmp,'doctor'=>$doctor]);
+    }
+    function old_2_incentive_doctor_payment(Request $request, MasterAccountController $masterAccountController, string $uid = '', string $timestmp = ''): \Illuminate\View\View
+    {
+        $page_data = get_current_page_data();
+        $page_data['results'] = AccountIncentiveDoctorPayment::with('incentiveDoctorIncentiveCarts')->where(['status'=>0])->get();
+        if($uid==true && $timestmp==true)
+        {
+            $page_data['row'] = AccountIncentiveDoctorPayment::with('incentiveDoctorIncentiveCarts')->where(['status'=>0,'uid'=>$uid])->first();
         }
         return view('account/transactions/incentive_doctor_payment',['page_data'=>$page_data,'id'=>$id,'timestamp'=>$timestmp]);
     }
@@ -398,7 +881,7 @@ class TransactonController extends Controller
                 'remarks' => 'required',
                 'incentive_tds_percent' => 'required',
             ]);
-            $row = DB::table('incentive_doctor_incentives')->where(['status'=>1,'uid'=>$uid])->first();
+            $row = AccountIncentiveDoctorPayment::with('incentiveDoctorIncentiveCarts')->where(['status'=>0,'uid'=>$uid])->first();
             if($row)
             {
                 if($request->incentive_tds_percent>100)
@@ -407,6 +890,150 @@ class TransactonController extends Controller
                 }
                 else
                 {
+                    $receipt_no = global_hospital_receipt_no();
+                    $billNo = get_today_order_id('COMMB', 'incentive_doctor_incentives');
+
+                    $dbUp['tds_percent'] = $request->incentive_tds_percent;
+                    $dbUp['account_bill_no'] = $billNo;
+                    $dbUp['account_receipt_no'] = $receipt_no;
+                    $dbUp['account_remarks'] = $post_data['remarks'];
+                    $dbUp['payment_mode'] = $post_data['payment_mode'];
+                    $dbUp['bank_id'] = $post_data['bank_id'];
+                    $dbUp['cheque_date'] = $post_data['cheque_date'];
+                    $dbUp['check_number'] = $post_data['check_number'];
+                    $dbUp['online_payment_type_id'] = $post_data['online_payment_type_id'];
+                    $dbUp['online_card_number'] = $post_data['online_card_number'];
+                    $dbUp['online_bank_id'] = $post_data['online_bank_id'];
+                    $dbUp['online_reference_no'] = $post_data['online_reference_no'];
+                    $dbUp['upi_number'] = $post_data['upi_number'];
+                    $dbUp['payment_by_id'] = Auth()->User()->id;
+                    $dbUp['payment_by_name'] = Auth()->User()->name;
+                    $dbUp['payment_date'] = date('Y-m-d H:i:s');
+                    $dbUp['status'] = 1;
+                    DB::table('account_incentive_doctor_payments')->where(['status'=>0,'uid'=>$uid])->update($dbUp);
+                }
+            }
+            return redirect('account/transaction/incentive-doctor-payment')->with('success','Doctor Incentive Payment done Successfully.');
+        }
+    }
+    function get_orders_by_doctor_id(Request $request)
+    {
+        $results = Incentive_doctor_incentive::where(['status'=>1,'doctor_id'=>$request->post('member_code')])->get();
+        $output = '<option value="">~~ Select One ~~</option>';
+        foreach($results as $result)
+        {
+            $url = url('account/transaction/'.$result->uid.'/incentive-doctor-payment/'.$result->id);
+            $output .= '<option value="'.$url.'"  >'.$result->receipt_no.'</option>';
+        }
+        echo $output;
+
+    }
+    function account_incentive_doctor_payment_invoice($uuid, $timestmp='')
+    {
+        $page_data = get_current_page_data();
+        $page_data['row'] = AccountIncentiveDoctorPayment::with('incentiveDoctorIncentiveCarts')->where(['uid'=>$uuid,'id'=>$timestmp])->first();
+        return view('account/transactions/account_incentive_doctor_payment_invoice',['result'=>$result,'carts'=>$carts,'page_data'=>$page_data]);   
+    }
+     
+    function old_1_incentive_doctor_payment(Request $request, MasterAccountController $masterAccountController, string $uid = '', string $timestmp = ''): \Illuminate\View\View
+    {
+        $page_data = get_current_page_data();
+        $page_data['results'] = Incentive_doctor_incentive::with('incentiveCart')->where(['status'=>1])->get();
+        if($uid==true && $timestmp==true)
+        {
+            $page_data['row'] = Incentive_doctor_incentive::where(['status'=>1,'uid'=>$uid])
+            ->with(['incentiveCart'=>function($query){
+                $query->select('uid','receipt_no', 'order_id','module','uhid','ipid_opid','company_id');
+            }])
+            ->first();
+            foreach($page_data['row']->incentiveCart as $cart)
+            {
+                $cartData = [
+                    'module' =>$cart->module,
+                    'uid' =>$cart->uid,
+                    'uhid' =>$cart->uhid,
+                    'ipid_opid' =>$cart->ipid_opid,
+                    'company_id' => $cart->company_id,
+                ];
+                $page_data['patientIncentive'][] = $masterAccountController->calculateIpdIncentiveCommission($cartData);
+            }
+        }
+        return view('account/transactions/incentive_doctor_payment',['page_data'=>$page_data,'id'=>$id,'timestamp'=>$timestmp]);
+    }
+    function old_store_incentive_doctor_payment(Request $request,MasterAccountController $masterAccountController,$uid='',$timestmp='')
+    {
+        if($post_data = $request->post())
+        {
+            $validated = $request->validate([
+                'payment_mode' => 'required',
+                'remarks' => 'required',
+                'incentive_tds_percent' => 'required',
+            ]);
+            // $row = DB::table('incentive_doctor_incentives')->where(['status'=>1,'uid'=>$uid,'module'=>'ipd'])->first();
+            $row = Incentive_doctor_incentive::where(['status'=>1,'uid'=>$uid,'module'=>'ipd'])
+                ->with(['incentiveCart'=>function($query) use ($post_data){
+                    $query->select('uid','receipt_no', 'order_id','module','uhid','ipid_opid','company_id')
+                          ->whereIn('uid',$post_data['cartUuid']);
+                }])
+                ->first();
+            if($row)
+            {
+                if($request->incentive_tds_percent>100)
+                {
+                    return redirect()->back()->with(['error'=>"Invalid TDS Amount."]);
+                }
+                else
+                {
+                    foreach($row->incentiveCart as $cart)
+                    {
+                        $cartData = [
+                            'module' =>$cart->module,
+                            'uid' =>$cart->uid,
+                            'uhid' =>$cart->uhid,
+                            'ipid_opid' =>$cart->ipid_opid,
+                            'company_id' => $cart->company_id,
+                        ];
+                        $consult = $masterAccountController->calculateIpdIncentiveCommission($cartData);
+                        // update cart items
+                        $cart['ipd_paid_amt'] = $consult['totalPatientPaid'];
+                        $cart['ipd_tds_amount'] = $consult[''];
+                        $cart['ipd_refund_amount'] = $consult[''];
+                        $cart['ipd_hospital_amt'] = $consult[''];
+                        $cart['ipd_hospital_discount'] = $consult[''];
+                        $cart['ipd_pharmacy_amt'] = $consult[''];
+                        $cart['ipd_pharmacy_discount'] = $consult[''];
+                        $cart['ipd_implant_amt'] = $consult[''];
+                        $cart['ipd_implant_discount'] = $consult[''];
+                        $cart['ipd_due_amount'] = $consult[''];
+                        $cart['total_commission_amount'] = $consult[''];
+                        $cart['free_commission_amount'] = $consult[''];
+                        $cart['status'] = 3;
+                        Incentive_doctor_incentive_cart::where(['uid'=>$cart->uid])->update($cart);
+
+                        $total_hosptal_charge_after_discount += $consult['hospitalBill'];
+                        $total_pharmacy_charge_after_discount += $consult['totalPharmacyChargeAfterDiscount'];
+                        $total_implant_charge_after_discount += $consult['implantChargeAfterDiscount'];
+                        $total_patient_bill_amt += $consult['totalPatientBill'];
+                        $total_paid_amount += $consult['totalPatientPaid'];
+                        $total_tds_amount += $consult['totalTds'];
+                        $total_refund_amount += $consult['totalRefund'];
+                        $total_due_amount += $consult['totalOutStanding'];
+                        $total_patient_total_charge_for_incentive += $consult['patient_total_charge_for_incentive'];
+                        $total_free_patient_total_charge_for_incentive += $consult['free_patient_total_charge_for_incentive'];
+                        
+                    }
+                    $doctor = get_member_selected_rows_by_member_code($page_data['row']->doctor_id);
+                    $doctor_incentive_amount = (($total_patient_total_charge_for_incentive - $doctor->current_salary)*$doctor->incentive_percent)/100;
+                    $doctor_incentive_amount = ($doctor_incentive_amount>0) ? $doctor_incentive_amount : 0;
+                    $doctor->personal_incentive_percent;
+                    $persnoalIncentiveAmount = ($doctor_incentive_amount * $doctor->personal_incentive_percent)/100;
+                    dd($patientIncentive);                
+                
+
+                    $insIDI->total_free_patient_commission_amt = $total_free_patient_total_charge_for_incentive;
+                    $insIDI->total_commission_amount = $doctor_incentive_amount;
+                    $insIDI->other_commission_amount = $request->other_incentive_amt;
+                
                     $receipt_no = global_hospital_receipt_no();
                     $billNo = get_today_order_id('COMMB', 'incentive_doctor_incentives');
 
@@ -433,10 +1060,11 @@ class TransactonController extends Controller
             return redirect('account/transaction/incentive-doctor-payment')->with('success','Doctor Incentive Payment done Successfully.');
         }
     }
-    function account_incentive_voucher($uuid, $timestmp)
+    
+    function account_incentive_voucher($uuid, $timestmp='')
     {
         $page_data = get_current_page_data();
-        $page_data['row'] = DB::table('incentive_doctor_incentives')->where(['status'=>3,'uid'=>$uuid,'time_stamps'=>$timestmp])->first();
+        $page_data['row'] = AccountIncentiveDoctorPayment::with('incentiveDoctorIncentiveCarts')->where(['status'=>1,'uid'=>$uid,'id'=>$timestmp])->first();
         return view('account/transactions/account_incentive_voucher',['result'=>$result,'carts'=>$carts,'page_data'=>$page_data]);   
     }
      

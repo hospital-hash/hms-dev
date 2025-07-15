@@ -57,6 +57,7 @@ function get_package_service_by_response_data(request_data, service_url, package
     return false;
 }
 $('#store_procedure').on('submit', function(event) {
+    console.log($(this).serialize());
     event.preventDefault();
     $.ajax({
         url: '../store_procedure_in_package',

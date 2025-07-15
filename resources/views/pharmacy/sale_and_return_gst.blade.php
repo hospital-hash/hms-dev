@@ -216,7 +216,8 @@
                                                 <td nowrap>{{$grn_cart['hsn_code']}} </td>
                                                 <td nowrap>{{$grn_cart['batch_no']}} </td>
                                                 <td nowrap>{{$grn_cart['exp_date']}} </td>
-                                                <td nowrap align="right">{{number_format($grn_cart['loose_qty'],2)}} </td>
+                                               
+                                                <td nowrap align="right">{{$grn_cart['loose_qty']}} </td>
                                                 <td nowrap align="right">{{number_format($grn_cart['batch_ptr'],2)}} </td>
                                                 <td nowrap align="right">{{number_format($grn_cart['pack_ptr_amt'],2)}} </td>
                                                 <td nowrap align="right">{{number_format($grn_cart['batch_mrp'],2)}} </td>
@@ -318,6 +319,7 @@
 
                                                         $return_sgst_amt = $return_amt * $sale_return->item_sgst/100;
                                                         $return_loose_ptr = ($batch->ptr / $item->unit) * $sale_return->return_loose_qty;
+                                                        $totalAmount = ($batch->mrp/$item->unit)*$sale_return->return_loose_qty;
 
                                                         $total_return_ptr += $sale_return->item_ptr;
                                                         $total_return_mrp +=$sale_return->item_mrp;
@@ -329,7 +331,8 @@
                                                         $total_retrun_tax_amt +=$sale_return->sale_tax_amt;
                                                         $totalRetPtr += $batch->ptr; 
                                                         $totalRetQty += $sale_return->return_loose_qty;
-                                                        $total_return_batch_mrp += $batch->mrp;
+                                                        $total_return_batch_mrp += $return_loose_ptr;
+                                                        $allTotalAmount += $totalAmount;
                                                 
                                             ?>
                                             <tr>
@@ -354,7 +357,9 @@
                                                 <td nowrap><span class="td_align_right">{{number_format($batch->ptr,2)}}</sapn></td>
                                                 <td nowrap><span class="td_align_right">{{number_format($return_loose_ptr,2)}}</sapn></td>
                                                 <td nowrap><span class="td_align_right">{{number_format($batch->mrp,2)}}</sapn></td>
-                                                <td nowrap><span class="td_align_right">{{number_format(($sale_return->sale_item_amount - $sale_return->discount_amount),2)}}</sapn></td>
+                                                <!-- <td nowrap><span class="td_align_right">XXX: {{number_format(($sale_return->sale_item_amount - $sale_return->discount_amount),2)}}</sapn></td> -->
+                                                 <!-- condition change required as per sushil sir and sandeep sir -->
+                                                <td nowrap><span class="td_align_right">{{number_format(($totalAmount),2)}}</sapn></td> 
                                                 <td nowrap><span class="td_align_right"> @if($sale_return->discount_amount=='') {{00.00}} @else {{number_format($sale_return->discount_amount),2}} @endif</sapn></td>
                                                 <td nowrap><span class="td_align_right">{{number_format($sale_return->sale_tax_amt,2)}}</sapn></td>
                                                 <td nowrap><span class="td_align_right">{{number_format($sale_return->item_cgst,2)}}% </sapn></td>
@@ -374,7 +379,8 @@
                                                 <td><span class="td_align_right">{{number_format(@$totalRetPtr,2)}}</span> </td>
                                                 <td><span class="td_align_right">{{number_format(@$total_return_batch_mrp,2)}}</span> </td>
                                                 <td><span class="td_align_right">{{number_format(@$total_return_amt,2)}}</span> </td>
-                                                <td><span class="td_align_right">{{number_format(@$total_return_dis,2)}}</span></td>
+                                                <td><span class="td_align_right">{{number_format(@$allTotalAmount,2)}}</span></td>
+                                                <td> </td>
                                                 <td><span class="td_align_right">{{number_format(@$total_retrun_tax_amt,2)}}</span> </td>
                                                 <td> </td>
                                                 <td><span class="td_align_right">{{number_format(@$total_return_cgst_amt,2)}}</span> </td>

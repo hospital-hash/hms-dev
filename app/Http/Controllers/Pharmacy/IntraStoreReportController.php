@@ -27,7 +27,7 @@ use Dompdf\Dompdf;
 use PDF;
 use QRCode;
 
-
+error_reporting(0);
 class IntraStoreReportController extends Controller
 {
     function intra_store_stock_quantity(Request $request)
@@ -66,6 +66,35 @@ class IntraStoreReportController extends Controller
         {
             $results = array();
             return view('pharmacy/item_wise_stock',['results'=>$results,'page_data'=>$page_data]);
+        }
+    }
+    function ph_intra_store_return(Request $request)
+    {
+        $page_data = $page_data = get_current_page_data();
+        if($post_data = $request->all())
+        {
+            $from_date = date("Y-m-d 00:00:00", strtotime($post_data['from_date']));
+            $to_date = date("Y-m-d 23:59:59", strtotime($post_data['to_date']));
+            $data = DB::table('ph_intra_store_return_carts');
+            if($post_data['item_id']!='')
+            {
+                $data->where(['item_id'=>$post_data['item_id']]);
+            }
+            if($post_data['intra_store_id']!='')
+            {
+                $data->where(['store_id'=>$post_data['intra_store_id']]);
+            }
+            if($post_data['request_no']!='')
+            {
+                $data->where(['request_no'=>$post_data['request_no']]);
+            }
+            $results = $data->whereBetween('created_at',[$from_date,$to_date])->orderBy('id','DESC')->get()->toArray();
+            return view('pharmacy/ph_intra_store_return',['results'=>$results,'page_data'=>$page_data,'post_data'=>$post_data]);
+        }
+        else
+        {
+            $results = array();
+            return view('pharmacy/ph_intra_store_return',['results'=>$results,'page_data'=>$page_data]);
         }
     }
     function item_wise_stock(Request $request)
@@ -159,15 +188,99 @@ class IntraStoreReportController extends Controller
                 $query->where(['ph_intra_store_batch_stocks.intra_store_id'=>$post_data['store_id']]);
             }
             $results = $query->select('ph_intra_store_batch_stocks.mrp as dep_batch_mrp','ph_intra_store_batch_stocks.ptr as dep_batch_ptr','loose_qty','sys_qty','ph_intra_store_batch_stocks.intra_store_id as dep_batch_intra_store_id','expiry_date','ph_intra_store_batch_stocks.item_name as dep_batch_item_name','ph_intra_store_batch_stocks.batch_no as dep_batch_batch_no','ph_intra_store_batch_stocks.unit as dep_batch_unit', // column select from ph_intra_store_batch_stocks table
-            'ph_item_masters.ph_generic_name as item_ph_generic_name'  // columns from ph_grn_batch table
+            'ph_item_masters.ph_generic_name as item_ph_generic_name',  // columns from ph_grn_batch table
+            'ph_intra_stores.name as ph_intra_stores_name'  // columns from ph_grn_batch table
             )
-            ->join('ph_item_masters','ph_intra_store_batch_stocks.item_id','ph_item_masters.id')
-            ->orderBy('ph_intra_store_batch_stocks.item_name','DESC')->get();
+            ->leftjoin('ph_item_masters','ph_intra_store_batch_stocks.item_id','ph_item_masters.id')
+            ->leftjoin('ph_intra_stores','ph_intra_store_batch_stocks.intra_store_id','ph_intra_stores.id')
+            ->orderBy('ph_intra_store_batch_stocks.item_name','DESC')
+            ->where('loose_qty','>',0)
+            ->get();
+            // $results = $query->select('ph_intra_store_batch_stocks.mrp as dep_batch_mrp','ph_intra_store_batch_stocks.ptr as dep_batch_ptr','loose_qty','sys_qty','ph_intra_store_batch_stocks.intra_store_id as dep_batch_intra_store_id','expiry_date','ph_intra_store_batch_stocks.item_name as dep_batch_item_name','ph_intra_store_batch_stocks.batch_no as dep_batch_batch_no','ph_intra_store_batch_stocks.unit as dep_batch_unit', // column select from ph_intra_store_batch_stocks table
+            // 'ph_item_masters.ph_generic_name as item_ph_generic_name'  // columns from ph_grn_batch table
+            // )
+            // ->join('ph_item_masters','ph_intra_store_batch_stocks.item_id','ph_item_masters.id')
+            // ->where('loose_qty','>',0)
+            // ->orderBy('ph_intra_store_batch_stocks.item_name','DESC')->get();
+
+
+
+
+            // $data = '';
+            // $data .= '
+            //     <table class="table" style="width:100%">
+            //         <thead>
+            //             <tr>
+            //                 <th scope="col">dep_batch_ptr</th>
+            //                 <th scope="col">dep_batch_unit</th>
+            //                 <th scope="col">loose_qty</th>
+            //                 <th scope="col">sys_qty</th>
+            //             </tr>
+            //         </thead>
+            //         <tbody>
+            // ';
+            // foreach($results as $result){
+            //     $looseQry = $result->loose_qty; settype($looseQry,'integer');
+            //     $systemQty = ($result->sys_qty) ? $result->sys_qty : 0;
+            //     $totalPQty += $systemQty;
+            // $data .= '
+            //      <tr>
+            //         <td scope="col">'.$result->dep_batch_ptr.'</td>
+            //         <td scope="col">'.$result->dep_batch_unit.'</td>
+            //         <td scope="col">'.gettype($looseQry).' - '.$looseQry.' - '.$result->loose_qty.' - '.gettype($result->loose_qty).'</td>
+            //         <td scope="col">'.$systemQty.'</td>
+            //     </tr>
+            // ';
+            // }
+            // $data .= '
+            //     </tbody>
+            //     </table>
+            // ';
+            // echo $data;
+            // dd($results);
             return view('pharmacy/intra_store_current_stock',['page_data'=>$page_data,'results'=>$results,'post_data'=>$post_data]);
         }
         else
         {
             return view('pharmacy/intra_store_current_stock',['results'=>$results,'page_data'=>$page_data]);
+        }
+    }
+    function intra_store_current_live_stock(Request $request)
+    {
+        $page_data = get_current_page_data();
+        $results = [];
+        
+        $page_data['category'] = DB::table('ph_category_masters')->select('id','name')->where('status',1)->get();
+        $page_data['item'] = DB::table('ph_item_masters')->select('id','name')->where('status',1)->get();
+        $page_data['intra_store'] = DB::table('ph_intra_stores')->select('id','name')->where('status',null)->get();
+        if($post_data = $request->all())
+        {
+            $from_date = date("Y-m-d 00:00:00", strtotime($post_data['from_date']));
+            $to_date = date("Y-m-d 23:59:59", strtotime($post_data['from_date']));
+            $query = DB::table('ph_intra_store_batch_live_stocks as pisbls');
+            if($post_data['item_id'] != '')
+            {
+                $query->where(['pisbls.item_name'=>$post_data['item_id']]);
+            }
+            if($post_data['store_id'] != '')
+            {
+                $query->where(['pisbls.ph_intra_store_id'=>$post_data['store_id']]);
+            }
+            $results = $query->select('pisbls.mrp as dep_batch_mrp','pisbls.ptr as dep_batch_ptr','loose_qty','sys_qty','pisbls.ph_intra_store_id as dep_batch_intra_store_id','expiry_date','pisbls.item_name as dep_batch_item_name','pisbls.batch_no as dep_batch_batch_no','pisbls.unit as dep_batch_unit', // column select from pisbls table
+            'ph_item_masters.ph_generic_name as item_ph_generic_name',  // columns from ph_grn_batch table
+            'ph_intra_stores.name as ph_intra_stores_name'  // columns from ph_grn_batch table
+            )
+            ->leftjoin('ph_item_masters','pisbls.ph_item_id','ph_item_masters.id')
+            ->leftjoin('ph_intra_stores','pisbls.ph_intra_store_id','ph_intra_stores.id')
+            ->orderBy('pisbls.item_name','DESC')
+            ->where('pisbls.loose_qty','>',0)
+            ->whereBetween('pisbls.created_at',[$from_date,$to_date])
+            ->get();
+            return view('pharmacy/intra_store_current_live_stock',['page_data'=>$page_data,'results'=>$results,'post_data'=>$post_data]);
+        }
+        else
+        {
+            return view('pharmacy/intra_store_current_live_stock',['results'=>$results,'page_data'=>$page_data]);
         }
     }
     function intra_store_issue_report(Request $request)

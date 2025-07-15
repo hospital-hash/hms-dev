@@ -17,6 +17,15 @@ $ipdTransaction_debit = DB::table('ipd_transactions')->where(['uhid'=>$result->m
 
 
 $ipd_trxns= DB::table('ipd_transactions')->where(['ipid'=>$result->ip_id,'uhid'=>$result->member_code,'status'=>1])->get();
+$companyDetail = DB::table('tpa_masters')->where(['id'=>$result->company_id])->first();
+if($companyDetail->dependent==true)
+{
+    $companyId = $companyDetail->dependent;
+}
+else
+{
+    $companyId = $result->company_id;
+}
 $total_refund_amt = 0;
 foreach($ipd_trxns as $ipd_trxn)
 {
@@ -174,6 +183,9 @@ else
                             $j=1; 
                             foreach($service_carts as $service_cart)
                             {
+                                $serviceMaster = DB::table('service_masters')->select('id')->where(['sm_code'=>$service_cart->service_master_id])->first();
+                                $socServiceRow = DB::table('soc_services')->select('code')->where(['company_id'=>$companyId,'billing_head_id'=>$service_cart->billing_head_id,'service_head_id'=>$service_cart->service_head_id,'service_master_id'=>$serviceMaster->id,'ward_id'=>$service_cart->ward_master_id])->first();
+                                
                                 $ipd_service_cart = DB::table('ipd_service_carts')->select('id','created_at','service_charge','qunatity')->where(['id'=>$service_cart->ipd_service_cart_id])->first();
                             $schemeDiscountAmt = $service_cart->service_charge - $service_cart->ipd_service_charge;
                             $totalSchemeDiscount += $schemeDiscountAmt;
@@ -190,7 +202,7 @@ else
                         <tr>
                             <th style="width:10%">{{$j++}}</th>
                             <td style="width:10%">{{date("d-M-Y", strtotime(substr($ipd_service_cart->created_at,0,10)))}}</td>
-                            <td style="width:10%">{{$service_cart->service_master_id}}</td>
+                            <td style="width:10%">{{($socServiceRow->code) ? $socServiceRow->code : $service_cart->service_master_id}}</td>
                             <td style="width:30%">
                                 {{get_service_master_code($service_cart->service_master_id)->service_name}} 
                             </td>

@@ -42,6 +42,7 @@
                                         <th nowrap>Payment Date	</th>
                                         <th nowrap>MRNo </th>
                                         <th nowrap> IPID</th>
+                                        <th nowrap> Case Id</th>
                                         <th nowrap> Patient </th>
                                         <th nowrap> Company Name </th>
                                         <th nowrap> Tracker Number</th>
@@ -50,6 +51,7 @@
                                         <th nowrap> Cheque Date	</th>
                                         <th nowrap> Online Mode</th>
                                         <th nowrap> Card No	 </th>
+                                        <th nowrap> UTR No </th>
                                         <th nowrap> Claim Amt </th>
                                         <th nowrap> Approve Amt </th>
                                         <th nowrap> Receive Amt</th>
@@ -84,6 +86,7 @@
                                         <td nowrap>{{$result->created_at}}</td>
                                         <td nowrap>{{$result->uhid}}</td>
                                         <td nowrap>{{$result->ipid}}</td>
+                                        <td nowrap>{{$result->case_number}}</td>
                                         <td nowrap>
                                             {{get_patient_selected_row_by_patient_code($result->uhid)->first_name}}
                                             {{get_patient_selected_row_by_patient_code($result->uhid)->middle_name}}
@@ -97,6 +100,7 @@
                                         <td nowrap>{{$result->cheque_date}}</td>
                                         <td nowrap>Bank Transfer</td>
                                         <td nowrap>{{$result->online_card_number}}</td>
+                                        <td nowrap>{{$result->check_number}}</td>
                                         <td nowrap><strong style="float:right">{{$result->claim_amount}}.00</strong></td>
                                         <td nowrap><strong style="float:right">{{$tracker->approved_amount}}.00</strong></td>
                                         <td nowrap><strong style="float:right">{{$result->payment_amount}}.00</strong></td>
@@ -107,10 +111,11 @@
                                     </tr>
                                     <?php }?>
                                     <tr style="font-size: 15px; font-weight: 700; border-top: 1px solid;">
-                                        <td colspan="11"></td>
+                                        <td colspan="13"></td>
                                         
                                         <td>Total</td>
                                         <td><span class="td_align_right">{{@$submit_amt}}.00</span></td>
+                                        
                                         <td><span class="td_align_right">{{@$total_approve_amount}}.00</span></td>
                                         <td><span class="td_align_right">{{round($paid_amt)}}.00</span></td>
                                         <td><span class="td_align_right">{{round($tds_amt)}}.00</span></td>

@@ -25,7 +25,7 @@ class SocServiceCharge implements FromCollection, WithHeadings
                'soc_services.service_head_id as soc_service_head_id','service_heads.name as service_head_name',
                'soc_services.service_master_id as soc_service_master_id','service_masters.service_name as service_name',
                'soc_services.ward_id as soc_ward_id','ward_masters.name as ward_name',
-               'soc_services.soc_charge as soc_charge')
+               'soc_services.soc_charge as soc_charge','soc_services.code as soc_code')
                ->join('tpa_masters','soc_services.company_id','=','tpa_masters.id')
                ->join('billing_head_masters','soc_services.billing_head_id','=','billing_head_masters.id')
                ->join('service_heads','soc_services.service_head_id','=','service_heads.id')
@@ -49,7 +49,8 @@ class SocServiceCharge implements FromCollection, WithHeadings
             'Service Master Name',
             'Ward ID',
             'Ward Name',
-            'Soc Charge'
+            'Soc Charge',
+            'Soc Code'
         ];
     }
 }

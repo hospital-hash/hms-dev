@@ -350,7 +350,8 @@ $(document).ready(function() {
         };
         var checkedData = [];
         $('input.checkbox_rows:checkbox:checked').each(function () {
-            checkedData.push($(this).val());
+            // checkedData.push($(this).val());
+            checkedData.push($(this).attr('data-newTestCode'));
         });
         checkedData = checkedData.toString();
         checkedData = checkedData.replaceAll('/','');

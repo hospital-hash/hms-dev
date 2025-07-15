@@ -69,7 +69,15 @@
                                                 $addmitted_patient = $result['addmission'];
                                                 $discharge_patient = $result['discharge'];
                                                 $closing_occupancy = $result['patient_count'];
-                                                $closing_occupancy_percent = ($result['patient_count']*100)/$beds;
+                                                if($closing_occupancy)
+                                                {
+                                                    $closing_occupancy_percent = ($closing_occupancy*100)/$beds;
+                                                }
+                                                else
+                                                {
+                                                    $closing_occupancy_percent = 0;
+                                                }
+                                                
                                                 
 
                                                 $total_beds += $beds;

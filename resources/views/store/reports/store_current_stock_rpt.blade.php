@@ -67,11 +67,13 @@
                                         if(count($results)>0){
                                             foreach($results as $result){ 
                                                 if($result->total_quantity>0){ 
-                                                    $net_ptr = $result->total_quantity*$result->ptr_amt;
-                                                    $tax_on_net_ptr = ($net_ptr*$result->tax_amt)/100;
+                                                    $ptrAmt = ($result->ptr_amt) ? $result->ptr_amt : 0;
+                                                    $taxAmt = ($result->tax_amt) ? $result->tax_amt : 0;
+                                                    $net_ptr = $result->total_quantity*$ptrAmt;
+                                                    $tax_on_net_ptr = ($net_ptr*$taxAmt)/100;
                                                     
                                                     $total_qty += $result->total_quantity;
-                                                    $total_prt += $result->ptr_amt;
+                                                    $total_prt += $ptrAmt;
                                                     $total_tax_amt += $tax_on_net_ptr;
                                                     $total_net_ptr += $net_ptr + $tax_on_net_ptr;
                                                     
@@ -88,8 +90,8 @@
                                         <td nowrap>{{$result->model_no}}</td>
                                         <td nowrap>{{$result->sim_company_name}}</td>
                                         <td align="right"><strong>{{number_format($result->total_quantity)}}.00</strong></td>
-                                        <td align="right"><strong>{{number_format($result->ptr_amt,2)}}</strong></td>
-                                        <td align="right"><strong>{{number_format($result->tax_amt)}}%</strong></td>
+                                        <td align="right"><strong>{{number_format($ptrAmt,2)}}</strong></td>
+                                        <td align="right"><strong>{{number_format($taxAmt)}}%</strong></td>
                                         <td align="right"><strong>{{round($tax_on_net_ptr)}}.00</strong></td>
                                         <td align="right"><strong>{{round($net_ptr + $tax_on_net_ptr)}}.00</strong></td>
                                         <!--<td align="right"><strong>{{round($tax_on_net_ptr)}}.00</strong></td>-->

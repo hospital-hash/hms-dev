@@ -51,6 +51,8 @@ Route::get('/ipd/floor-management', [App\Http\Controllers\IPD\MasterController::
 Route::post('/ipd/store-provisional-diagnosis', [IPDController::class, 'store_provisional_diagnosis'])->middleware(['auth'])->name('/ipd/store-provisional-diagnosis');
 Route::get('/ipd/ipd-consultation', [IPDController::class, 'ipd_consultaion'])->middleware(['auth'])->name('/ipd/ipd-consultation');
 Route::get('/ipd/{id}/ipd-consultation/{uhid}', [IPDController::class, 'ipd_consultaion'])->middleware(['auth'])->name('/ipd/{id}/ipd-consultation/{uhid}');
+Route::get('/ipd/transaction/{aptNo}/edit-ipd-consultation/{timestamp}', [IPDController::class, 'edit_ipd_consultation'])->middleware(['auth'])->name('/ipd/ipd-consultation');
+Route::post('/ipd/transaction/{aptNo}/update-ipd-consultation/{timestamp}', [IPDController::class, 'edit_ipd_consultation'])->middleware(['auth'])->name('/ipd/ipd-consultation');
 Route::get('/ipd/search-ipd-patients', [IPDController::class, 'search_admission'])->middleware(['auth'])->name('/Search IPD Patients');
 Route::post('/ipd/search-ipd-patients', [IPDController::class, 'search_admission'])->middleware(['auth'])->name('/Search IPD Patients');
 Route::get('/ipd/get_beds_by_sub_ward_id', [IPDController::class, 'get_beds_by_sub_ward_id'])->middleware(['auth'])->name('/ipd/get_beds_by_sub_ward_id');
@@ -77,6 +79,7 @@ Route::get('/ipd/pharmacy_detail_bill_invoice/{ipid}/{uhid}', [IPDController::cl
 Route::get('/ipd/dischage_bill_invoice/{ipid}/{uhid}', [IPDController::class, 'dischage_bill_invoice'])->middleware(['auth'])->name('/IPD Discharge Bill Invoice');
 Route::get('/ipd/discharge_slip_invoice/{ipid}/{uhid}', [IPDController::class, 'discharge_slip_invoice'])->middleware(['auth'])->name('/IPD Discharge Invoice');
 Route::get('/ipd/ipd-services', [IPDController::class, 'ipd_services'])->middleware(['auth'])->name('/ipd/ipd-services');
+Route::get('/ipd/ipd-services/{type}', [IPDController::class, 'ipd_services'])->middleware(['auth'])->name('/ipd/ipd-services');
 Route::get('/ipd/ipd-services-back-date-entry', [IPDController::class, 'ipd_services_back_date_entry'])->middleware(['auth'])->name('/ipd/ipd-services');
 Route::get('/ipd/{ipid}/ipd-services-receipt/{request_no}', [IPDController::class, 'ipd_services_recript'])->middleware(['auth'])->name('/ipd/{ipid}/ipd-services-receipt/{request_no}');
 Route::get('/ipd/pharmacy_detail_bill_invoice', [IPDController::class, 'pharmacy_detail_bill_invoice'])->middleware(['auth'])->name('/ipd/pharmacy_detail_bill_invoice');
@@ -163,6 +166,14 @@ Route::group(['middleware' => 'auth'], function () {
         Route::post('/ipd-clearance', [IPDController::class, 'ipd_clearance'])->name('/ipd-clearance');
         ########## route for ipd bill clearance payment
         Route::get('/ipd-bill-payment/{bill_no}', [IPDController::class, 'ipd_bill_clearance_payment'])->name('/ipd-bill-clearance'); 
+
+        ##########  route for ipd icd-entry
+        Route::get('/ipd-patient-cancelled-payments', [IPDController::class, 'ipd_patient_cancelled_payments'])->name('/ipd-patient-cancelled-payments');
+        Route::post('/ipd-patient-cancelled-payments', [IPDController::class, 'ipd_patient_cancelled_payments'])->name('/ipd-patient-cancelled-payments');
+
+        Route::get('/estimate-generator', [IPDController::class, 'estimate_generator'])->name('/estimate-generator');
+        Route::post('/store-estimate-generator', [IPDController::class, 'store_estimate_generator'])->name('/store-estimate-generator');
+        Route::get('/estimate-generator-invoice/{receiptNo}', [IPDController::class, 'estimate_generator_invoice'])->name('/estimate-generator');
        
     });   
 });
@@ -247,6 +258,8 @@ Route::group(['middleware' => 'auth'], function () {
         Route::get('ipd-department-bed-occupancy-report', [ReportController::class, 'ipd_department_bed_occupancy_report'])->name('/ipd-department-bed-occupancy-report');
         Route::post('ipd-department-bed-occupancy-report', [ReportController::class, 'ipd_department_bed_occupancy_report'])->name('/ipd-department-bed-occupancy-report');
 
+        Route::get('pharmacy-bill-report', [ReportController::class, 'intra_store_issue_report'])->name('/pharmacy-bill-report');
+        Route::post('pharmacy-bill-report', [ReportController::class, 'intra_store_issue_report'])->name('/pharmacy-bill-report');
         
     });   
 });

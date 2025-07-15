@@ -10,6 +10,7 @@ class SOC_service extends Model
     protected $table = "soc_services";
     use HasFactory;
     protected $fillable = [
+        'code',
         'company_id',
         'billing_head_id',
         'service_head_id',

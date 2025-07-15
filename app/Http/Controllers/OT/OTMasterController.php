@@ -5,7 +5,11 @@ namespace App\Http\Controllers\OT;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use DB;
+use App\Models\IPD\{
+    IPD_Consultation,
+};
 
+error_reporting(0);
 class OTMasterController extends Controller
 {
     function get_soc_service_master_by_service_head_id(Request $request)
@@ -37,7 +41,12 @@ class OTMasterController extends Controller
             $ward_name = @get_sub_ward_by_id($result_row->sub_ward_id)->name;
             $bed_name = @$result_row->bed_name;
             $patient_name = @$result_row->first_name.' '.@$result_row->middle_name.' '.@$result_row->last_name;
-
+            $ipdPackage = IPD_Consultation::with('tpaPackageCarts')
+                            ->whereHas('tpaPackageCarts', function ($query) {
+                                $query->where('status', '=', 1);
+                            })
+                            ->where(['ip_id'=>$data['opid_ipid']])->first();
+            $packageStatus = ($ipdPackage) ? 0 : 1;
         }
         if($data['patient_type']=='opd')
         {
@@ -56,7 +65,8 @@ class OTMasterController extends Controller
             'patient_address' => @get_patient_by_patient_code($result_row->member_code)->local_address,
             'ward_name' => $ward_name,
             'bed_name'=> $bed_name,
-            'uhid' => $result_row->member_code
+            'uhid' => $result_row->member_code,
+            'packageStatus'=>$packageStatus
         ];
         return json_encode($response);
     }
@@ -157,27 +167,30 @@ class OTMasterController extends Controller
     {
         $data = $request->all();$output='';
         $results = DB::table('ot_equipments')->where(['status'=>1])->where('name','LIKE','%'.$data['equipment_name'].'%')->limit(20)->get();
-        $output .= '
-        <ul class="dropdownList" style="list-style-type: none; z-index: 2;background: white; position: absolute;">';
-        if(count($results)>0)
+        if($data['equipment_name'])
         {
-            foreach($results as $item)
+            $output .= '
+            <ul class="dropdownList" style="list-style-type: none; z-index: 2;background: white; position: absolute;">';
+            if(count($results)>0)
             {
-                $dataUrl = url('ot/ot-equipment-id-session-data');
-                $output .= '
-                    <li class="dropdown-item">
-                        <a href="javascript:void(0)" id="equipment_id"  data-url="'.$dataUrl.'" data-send_type="add" 
-                        data-id="'.$item->id.'" 
-                        data-name="'.$item->name.'"
-                    >'.$item->name.'</a>
-                    </li>';
+                foreach($results as $item)
+                {
+                    $dataUrl = url('ot/ot-equipment-id-session-data');
+                    $output .= '
+                        <li class="dropdown-item">
+                            <a href="javascript:void(0)" id="equipment_id"  data-url="'.$dataUrl.'" data-send_type="add" 
+                            data-id="'.$item->id.'" 
+                            data-name="'.$item->name.'"
+                        >'.$item->name.'</a>
+                        </li>';
+                }
             }
+            else
+            {
+                $output .= '<li class="dropdown-item">No Data Found</li>';
+            }
+            echo $output .= '</ul>';
         }
-        else
-        {
-            $output .= '<li class="dropdown-item">No Data Found</li>';
-        }
-        echo $output .= '</ul>';
     }
     function ot_equipment_id_session_data(Request $request)
     {

@@ -76,11 +76,16 @@
                                     @if($page_data['results'])
                                     @foreach($page_data['results'] as $result)
                                     <?php
-                                        $total_write_off += $result->write_off_amt;
-                                        $total_out_standing_amount += $result->out_standing_amount;
-                                        $total_payment_receive += $result->payment_receive;
-                                        $total_tds_percent += $result->tds_percent;
-                                        $total_tds_amount += $result->tds_amount;
+                                        //$total_write_off += $result->write_off_amt;
+                                        //$total_out_standing_amount += $result->out_standing_amount;
+                                        //$total_payment_receive += $result->payment_receive;
+                                        //$total_tds_percent += $result->tds_percent;
+                                        //$total_tds_amount += $result->tds_amount;
+                                        $total_write_off += floatval($result->write_off_amt);
+                                        $total_out_standing_amount += floatval($result->out_standing_amount);
+                                        $total_payment_receive += floatval($result->payment_receive);
+                                        $total_tds_percent += floatval($result->tds_percent);
+                                        $total_tds_amount += floatval($result->tds_amount);
                                     ?>
                                     <tr>
                                         <td>{{$result->module}}</td>

@@ -23,10 +23,10 @@
                                 <div class="col-lg-2 col-md-2">
                                 <input type="text" class="form-control ipid" name="ipid" id="ipid"  autocomplete="off" required value="{{$page_data['ipd']->ip_id}}">
                                 </div>
-                                <label class="col-lg-2 col-md-2 control-label">Tracker Number  </label>
+                                <!-- <label class="col-lg-2 col-md-2 control-label">Tracker Number  </label>
                                 <div class="col-lg-2 col-md-2">
                                     <input type="text" class="form-control" name="tracker_no" id="tracker_no"  autocomplete="off" required value="{{$page_data['tracker']->tracker_no}}">
-                                </div>
+                                </div> -->
                                 <div class="col-lg-2 col-md-2">
                                     <button name="submit_btn" value="findTracker" class="btn btn-info m-r-20">Find</button>
                                 </div>
@@ -58,6 +58,20 @@
                                 <label class="col-lg-2 col-md-2 control-label">Company </label>
                                 <div class="col-lg-2 col-md-2">
                                     <input type="text" class="form-control" value="{{$page_data['ipd']->company_name}}" readonly>
+                                </div>
+                            </div>
+                            <div class="form-group row">
+                                <label class="col-lg-2 col-md-2 control-label">Tracker No </label>
+                                <div class="col-lg-2 col-md-2">
+                                    <input type="text" class="form-control" value="{{$page_data['tracker']->tracker_no}}" readonly>
+                                </div>
+                                <label class="col-lg-2 col-md-2 control-label">Estimate Amount </label>
+                                <div class="col-lg-2 col-md-2">
+                                    <input type="text" class="form-control" value="{{$page_data['tracker']->tracker_no}}" readonly>
+                                </div>
+                                <label class="col-lg-2 col-md-2 control-label">Approved Amount </label>
+                                <div class="col-lg-2 col-md-2">
+                                    <input type="text" class="form-control" value="{{$page_data['tracker']->approved_amount}}" readonly>
                                 </div>
                             </div>
                             @if($page_data['tracker'])

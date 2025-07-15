@@ -16,9 +16,51 @@
                                 @csrf
                                 <div class="row">
                                     <div class="form-group row">
-                                        @include('search_filters.from_date')
-                                        @include('search_filters.to_date')
-                                        @include('search_filters.doctors')
+                                        @if($type=='monthYear')
+                                            <label class="col-lg-2 col-md-2 control-label">Month</label>
+                                            <div class="col-lg-2 col-md-2">
+                                                <select class="form-control" required name="month" id="incentiveMonth">
+                                                    <option value="">All</option>
+                                                    <?php
+                                                    // Array of months
+                                                    $months = array(
+                                                        'January', 'February', 'March', 'April', 'May', 'June', 
+                                                        'July', 'August', 'September', 'October', 'November', 'December'
+                                                    );
+                                                    
+                                                    // Loop through the months array
+                                                    foreach ($months as $index => $month) {
+                                                        $monthValue = sprintf('%02d', $index + 1);
+                                                        $selected = ($monthValue==$post_data['month']) ? 'selected' : '';
+                                                        echo "<option value='".$monthValue."' $selected>$month</option>";
+                                                    }
+                                                    ?>
+                                                </select>
+                                            </div>
+                                            <label class="col-lg-2 col-md-2 control-label">Years</label>
+                                            <div class="col-lg-2 col-md-2">
+                                                <select class="form-control" required name="year" id="incentiveYear">
+                                                    <option value="">All</option>
+                                                    <?php
+                                                    // Array of months
+                                                    $years = array(
+                                                        '2020', '2021', '2022', '2023', '2024', '2025', 
+                                                        '2026','2027','2028','2029'
+                                                    );
+                                                    // Loop through the months array
+                                                    foreach ($years as $index => $year) {
+                                                        $selected = ($year==$post_data['year']) ? 'selected' : '';
+                                                        echo "<option value='".$year."' $selected>$year</option>";
+                                                    }
+                                                    ?>
+                                                </select>
+                                            </div>
+
+                                        @else
+                                            @include('search_filters.from_date')
+                                            @include('search_filters.to_date')
+                                        @endif
+                                        @include('search_filters.doctors_with_input')
                                     </div>
                                     <div class="form-group row">
                                         <!-- @include('search_filters.hospital_sub_departments') -->
@@ -41,17 +83,27 @@
                                         <th nowrap> Sr No	 </th>
                                         <th nowrap>Order No	</th>
                                         <th nowrap>Doctor Name </th>
-                                        <th nowrap> Paid Amt.	</th>
+
+                                        <th nowrap>Total Bill	</th>
                                         <th nowrap> TDS Amt.	</th>
-                                        <th nowrap> Refund Amt.	</th>
-                                        <th nowrap> Hospital Amt.	 </th>
-                                        <th nowrap> Hospital Dist.	 </th>
-                                        <th nowrap> Pharmacy Amt. </th>
-                                        <th nowrap> Pharmacy Dist. </th>
-                                        <th nowrap> Implant Amt.	</th>
-                                        <th nowrap> Implant Dist.	</th>
-                                        <th nowrap> Due Amt.	</th>
-                                        <th nowrap> Manual Janhit </th>
+                                        <th nowrap> Write Off	</th>
+                                        <th nowrap> Refund	 </th>
+                                        <th nowrap> Hospital Amount	 </th>
+                                        <th nowrap> Hospital Discount	 </th>
+                                        <th nowrap> Pharmacy Amount </th>
+                                        <th nowrap> Pharmacy Discount </th>
+                                        <th nowrap> Implant Amount	</th>
+                                        <th nowrap> Implant Discount	</th>
+                                        <th nowrap> Due Amount	</th>
+                                        <th nowrap> Net Collection </th>
+                                        <th nowrap> Net Incentive </th>
+                                        <th nowrap> Personal Incentive </th>
+                                        <th nowrap> Inter Department </th>
+                                        <th nowrap> Total Incentive </th>
+                                        <th nowrap> Settle Admitted Incentive </th>
+                                        <th nowrap> Settle Personal Incentive </th>
+                                        <th nowrap> Settle InterDepartment Incentive </th>
+                                        <th nowrap> Total Personal Incentive </th>
                                         <th nowrap> User </th>
                                         <th nowrap> Create At	</th>
                                     </tr>
@@ -83,8 +135,9 @@
                                             <a target="_blank" href="{{url('incentive/transaction/'.$result->uid.'/doctor-incentive-invoice/'.$result->time_stamps)}}">{{$result->receipt_no}}</a>
                                         </td>
                                         <td nowrap>{{$result->doctor_name}}</td>
-                                        <td nowrap align="right"><strong>{{round($result->total_paid_amt)}}.00</strong></td>
+                                        <td nowrap align="right"><strong>{{round($result->total_bill)}}.00</strong></td>
                                         <td nowrap align="right"><strong>{{round($result->total_tds_amount)}}.00</strong></td>
+                                        <td nowrap align="right"><strong>{{round($result->total_write_off)}}.00</strong></td>
                                         <td nowrap align="right"><strong>{{round($result->total_refund_amount)}}.00</strong></td>
                                         <td nowrap align="right"><strong>{{round($result->total_hospital_amt)}}.00</strong></td>
                                         <td nowrap align="right"><strong>{{round($result->total_hospital_discount)}}.00</strong></td>
@@ -93,7 +146,15 @@
                                         <td nowrap align="right"><strong>{{round($result->total_implant_amt)}}.00</strong></td>
                                         <td nowrap align="right"><strong>{{round($result->total_implant_discount)}}.00</strong></td>
                                         <td nowrap align="right"><strong>{{round($result->total_due_amt)}}.00</strong></td>
-                                        <td nowrap align="right"><strong>{{round($result->other_commission_amount)}}.00</strong></td>
+                                        <td nowrap align="right"><strong>{{round($result->total_net_collection)}}.00</strong></td>
+                                        <td nowrap align="right"><strong>{{round($result->net_incentive)}}.00</strong></td>
+                                        <td nowrap align="right"><strong>{{round($result->total_personal_incentive)}}.00</strong></td>
+                                        <td nowrap align="right"><strong>{{round($result->total_inter_department_incentive)}}.00</strong></td>
+                                        <td nowrap align="right"><strong>{{round($result->total_incentive)}}.00</strong></td>
+                                        <td nowrap align="right"><strong>{{round($result->settle_admitted_incentive)}}.00</strong></td>
+                                        <td nowrap align="right"><strong>{{round($result->settle_personal_incentive)}}.00</strong></td>
+                                        <td nowrap align="right"><strong>{{round($result->settle_inter_department_incentive)}}.00</strong></td>
+                                        <td nowrap align="right"><strong>{{round($result->settle_personal_incentive)}}.00</strong></td>
                                         <td nowrap>{{$result->created_by_name}}</td>
                                         <td nowrap>{{$result->created_at}}</td>
                                     </tr>
@@ -107,7 +168,7 @@
                             </table>
                         </div>
                         <br>
-                        <div class="form-group row">
+                        <!-- <div class="form-group row">
                             <label class="col-lg-8 col-md-8 control-label">	  </label>
                             <div class="col-lg-2 col-md-2">
                                 Hospital Bill
@@ -194,7 +255,7 @@
                             <div class="col-lg-2 col-md-2">
                                 <strong style="float:right;">{{number_format($total_commission_amount + ($total_free_patient_commission_amt - $total_other_commission_amount))}}.00</strong>
                             </div>
-                        </div>
+                        </div> -->
                     </div>
                 </div>
             </div>

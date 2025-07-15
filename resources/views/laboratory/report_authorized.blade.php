@@ -162,7 +162,7 @@
                                 <!-- <td><input type="checkbox" disabled="disabled" checked="checked"></td> -->
                                 <?php //}else{?>
                                 <td> 
-                                    <input type="checkbox" class="test_id checkbox_rows" name="test_code_{{$i}}" value="{{$result->test_code}}" <?php if($result->test_result){ echo "checked";}else if($lab_report_cart_row){?> checked="checked" <?php }?> data-current_row="{{$i}}">
+                                    <input type="checkbox" class="test_id checkbox_rows" name="test_code_{{$i}}" data-newTestCode="{{str_replace('/','-',$result->test_code)}}" value="{{$result->test_code}}" <?php if($result->test_result){ echo "checked";}else if($lab_report_cart_row){?> checked="checked" <?php }?> data-current_row="{{$i}}">
                                     <input type="hidden" name="samlle_verify_cart_order_id" value="{{$post_data['samlle_verify_cart_order_id']}}">
                                 </td>
                                 <?php //}?>

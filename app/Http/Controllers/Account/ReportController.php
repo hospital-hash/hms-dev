@@ -7,7 +7,8 @@ use Illuminate\Http\Request;
 use DB;
 use App\Models\Account\{
     AccountReferralDoctorPayment,
-    AccountReferralDoctorPaymentCart
+    AccountReferralDoctorPaymentCart,
+    AccountIncentiveDoctorPayment
 };
 use App\Models\Incentive\{
     Incentive_doctor_incentive,
@@ -299,22 +300,26 @@ class ReportController extends Controller
         $page_data['results'] = DB::table('incentive_doctor_incentives')->where(['status'=>1])->get();
         if($post_data = $request->all())
         {
-            $from_date = strtotime($post_data['from_date'].' 00:00:00');
-            $to_date = strtotime($post_data['to_date'].' 23:59:59');
-          
-            $query = Incentive_doctor_incentive::query();
-            
+            $month = $post_data['month'];
+            $year = $post_data['year'];
+            $fromDate = "01-$month-$year";
+            $to_date = "31-$month-$year";
+            $from_date = date("Y-m-d 00:00:00", strtotime($fromDate));
+            $to_date = date("Y-m-d 23:59:59", strtotime($to_date));
+            $query = AccountIncentiveDoctorPayment::query();
+        
             if($post_data['doctor_id'] != '')
             {
                 $query->where(['doctor_id'=>$post_data['doctor_id']]);
             }
-            $results = $query->whereBetween('account_time_stmp',[$from_date,$to_date])->where(['status'=>3])->orderBy('id','DESC')->get();
+            $results = $query->whereBetween('payment_date',[$from_date,$to_date])->where(['status'=>1])->orderBy('id','DESC')->get();
             if($post_data['search_from']=='transaction')
             {
                 return view('account/transactions/incentive_doctor_payment',['results'=>$results,'page_data'=>$page_data,'post_data'=>$post_data]);
             }
             else
             {
+                
                 return view('account/reports/incentiveDoctorPayment',['results'=>$results,'page_data'=>$page_data,'post_data'=>$post_data]);    
             }
             

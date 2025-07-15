@@ -4915,8 +4915,8 @@ ul.chat.nice-chat {
 *********************************************************************/
 
 .card {
-     background-color: #f8f8f8; 
-    /*background-color: #bdecf1;*/
+    background-color: #f8f8f8;
+    /* background-color: #bdecf1; */
     border-radius: 10px;
     position: relative;
     margin-bottom: 20px;

@@ -91,12 +91,11 @@
                                         $j=1; 
                                         $totalMrp = 0; $totalPPtr=0; $totalLPtr=0; $totalLty=0; $totalPQty=0;
                                         foreach($results as $result){
-                                            $department = DB::table('ph_intra_stores')->select('id','name')->where(['id'=>$result->dep_batch_intra_store_id])->first();
+                                            $department = [];//DB::table('ph_intra_stores')->select('id','name')->where(['id'=>$result->dep_batch_intra_store_id])->first();
                                             if($result->loose_qty>0){
                                                 
                                                 $loose_ptr = ($result->dep_batch_ptr/$result->dep_batch_unit)*$result->loose_qty;
                                                 $loose_mrp = ($result->dep_batch_mrp/$result->dep_batch_unit)*$result->loose_qty;
-                                                
                                                 
                                                 
                                                 
@@ -105,11 +104,10 @@
                                                 $totalLPtr += $loose_ptr;//$result->dep_batch_ptr; 
                                                 $totalLMrp += $loose_mrp;//$result->dep_batch_ptr; 
                                                 $totalLty += $result->loose_qty; 
-                                                $totalPQty += $result->sys_qty;
                                     ?>
                                     <tr>
                                         <td nowrap>{{$j++}}</td>
-                                        <td nowrap>{{$department->name}}</td>
+                                        <td nowrap>{{$result->ph_intra_stores_name}}</td>
                                         <td nowrap>{{$result->dep_batch_item_name}}</td>
                                         <td nowrap>{{$result->dep_batch_batch_no}}</td>
                                         <td nowrap="nowrap">
@@ -124,12 +122,11 @@
                                         </td>
                                         <td nowrap><span style="float:right;">{{$result->dep_batch_unit}}</span></td>
                                         <td nowrap>{{$result->expiry_date}}</td>
-                                        <td nowrap><span style="float:right;"><strong>{{number_format($result->dep_batch_mrp,2)}}</strong></span></td>
-                                        <td nowrap><span style="float:right;"><strong>{{number_format($loose_mrp,2)}}</strong></span></td>
-                                        <td nowrap><span style="float:right;"><strong>{{number_format($result->dep_batch_ptr,2)}}</strong></span></td>
-                                        <td nowrap><span style="float:right;"><strong>{{number_format($loose_ptr,2)}}</strong></span></td>
-                                        <!-- <td nowrap><span style="float:right;"><strong>{{number_format($result->sys_qty,2)}}</strong></span></td> -->
-                                        <td nowrap><span style="float:right;"><strong>{{number_format($result->loose_qty,2)}}</strong></span></td>
+                                        <td nowrap><span style="float:right;"><strong>{{$result->dep_batch_mrp}}</strong></span></td>
+                                        <td nowrap><span style="float:right;"><strong>{{$loose_mrp}}</strong></span></td>
+                                        <td nowrap><span style="float:right;"><strong>{{$result->dep_batch_ptr}}</strong></span></td>
+                                        <td nowrap><span style="float:right;"><strong>{{$loose_ptr}}</strong></span></td>
+                                        <td nowrap><span style="float:right;"><strong>{{$result->loose_qty}}</strong></span></td>
                                     </tr>
                                     <?php } } ?>
                                     <tr>

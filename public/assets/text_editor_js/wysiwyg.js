@@ -1610,7 +1610,7 @@
                             console.log('Build URL form for type: ' + type);
 
 
-                        var $form = $('<form class="form-horizontal" />');
+                        var $form = $('<form class="submit_form" />');
                         var $formGroup = $('<div class="form-group" />');
                         var $container = $('<div class="col-xs-12 col-sm-12" />');
                         var $inputGroup = $('<div class="input-group input-group-sm" />');

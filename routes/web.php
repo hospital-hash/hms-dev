@@ -13,7 +13,8 @@ use App\Http\Controllers\Admin\Transactions\ReOpenController;
 
 
 use App\Http\Controllers\API\OPD\PatientController;
-use App\Http\Controllers\API\IPD\ReportController;
+use App\Http\Controllers\Admin\ReportController as AdminReportController;;
+use App\Http\Controllers\CronJobController;
 /*
 |--------------------------------------------------------------------------
 | Web Routes
@@ -31,12 +32,22 @@ Route::get('/', function () {
     return view('auth.login');
 });
 Route::get('/test-route', function () {
-    echo "hello";
+    $results = DB::table('lab_report_authorized_tests')->select('id','test_code')->where('test_code', 'like', '%TEST-%')->get();
+    foreach($results as $result)
+    {
+        echo $newTestCode =  str_replace('-','/',$result->test_code);
+        echo "<br>";
+        DB::table('lab_report_authorized_tests')->where(['id'=>$result->id])->update(['test_code'=>$newTestCode]);
+        
+    }
+    
+    dd($results);
     Artisan::call('cache:clear');
     Artisan::call('config:cache');
     Artisan::call('cache:clear');
     Artisan::call('view:clear');
     Artisan::call('optimize:clear');
+   
 });
 
 Route::get('/dashboard', function () {
@@ -94,6 +105,12 @@ Route::get('/test', function () {
     return view('test');
 })->middleware(['auth'])->name('test');
 
+
+
+Route::get('/corn/generate-ph-batch-live-stock', [App\Http\Controllers\CronJobController::class, 'generatePhbatchLiveStock']);
+Route::get('/corn/generate-ph-intra-store-batch-live-stock', [App\Http\Controllers\CronJobController::class, 'generatePhIntraStorebatchLiveStock']);
+Route::get('/corn/generate-store-batch-backdate-stock', [App\Http\Controllers\CronJobController::class, 'generateStoreBatchBackDateStock']);
+Route::get('/corn/generate-store-department-batch-backdate-stock', [App\Http\Controllers\CronJobController::class, 'generateStoreDepartmentBatchBackDateStock']);
 
 
 Route::get('/send_demo_email', [App\Http\Controllers\HospitalController::class, 'send_email']);
@@ -379,7 +396,11 @@ Route::group(['middleware' => 'auth'], function () {
     ########################## route for MSI controller ###########################
     Route::group(['middleware' => 'auth'], function (){
         Route::group(['prefix'=>'admin/report/'], function(){
+            Route::get('tpa-master', [AdminReportController::class, 'tpa_master'])->name('/tpa-master');
+            Route::post('tpa-master', [AdminReportController::class, 'tpa_master'])->name('/tpa-master');
             Route::group(['prefix'=>'msi/'], function(){
+                
+
                 Route::get('at-a-glance-report', [MSIController::class, 'at_a_glance_report']);
                 Route::post('at-a-glance-report', [MSIController::class, 'at_a_glance_report']);
                 Route::get('at-a-glance-report-invoice/{currentDate}', [MSIController::class, 'at_a_glance_report_invoice']);

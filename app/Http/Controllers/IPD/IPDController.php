@@ -53,6 +53,9 @@ use App\Models\Admin\{
     User_role,
     User_role_permission,
 };
+use App\Models\OT\{
+    Ot_request_ot_booking
+};
 use App\Http\Controllers\HospitalController;
 use App\Models\Hospital_discount_approval;
 use Dompdf\Dompdf;
@@ -67,6 +70,7 @@ class IPDController extends MasterIPDController
 {
     public $order_mode = 'IPD';
     private $uuid;
+    protected $qr_code_name;
     function __construct()
     {
         $this->uuid = Str::uuid()->toString();   
@@ -251,6 +255,7 @@ class IPDController extends MasterIPDController
                     $db->chief_complain_id = $post_data['chief_complain_id'];
                     $db->package_id = $post_data['package_id'];
                     $db->patient_type = $post_data['patient_type'];
+                    $db->package_status = $post_data['package_status'];
                     $db->provisional_diagnosis = $post_data['provisional_diagnosis'];
                     $db->first_document_name = $post_data['first_document_name'];
                     $db->first_document = $first_document_name;
@@ -351,6 +356,84 @@ class IPDController extends MasterIPDController
                 return redirect()->back()->with('error','Invalid Patient.');
             }
         }
+    }
+    function edit_ipd_consultation(Request $request,$aptNo='',$timestamp='')
+    {
+        $page_data = array("page_title" => "IPD Consultations", "page_url" => "ipd/ipd-consultation",'store_url'=>'ipd/store-ipd-consultation');
+        $row = IPD_Consultation::where(['appointment_number'=>$aptNo,'timestamp'=>$timestamp])->orderBy('id','DESC')->first();    
+        $page_data['patient'] = Patient::where(['patient_code'=>$row->member_code])->first();
+        if($post_data = $request->post())
+        {
+            $validated = $request->validate([
+                'attendant_name' => 'required',
+                'attendant_mobile' => 'required',
+                'company_id' => 'required',
+                'department_id' => 'required',
+                'doctor_code' => 'required',
+                'sub_ward_id' => 'required',
+                'bed_id' => 'required',
+                'first_document' => 'mimes:png,jpg,jpeg,pdf|max:2048',
+                'second_document' => 'mimes:png,jpg,jpeg,pdf|max:2048'
+            ]);
+            // $first_document = $request->file('first_document');
+            // if($request->hasFile('first_document'))
+            // {
+            //     $documentPath = website_setting()->assets.'/ipd/ipdConsultation';
+            //     $first_document_name = @time().$first_document->getClientOriginalName();
+            //     @$first_document->move($documentPath,$first_document_name);
+            // }
+            // else
+            // {
+            //     $first_document_name = '';
+            // }
+            // $second_document = $request->file('second_document');
+            // if($request->hasFile('second_document'))
+            // {
+            //     $documentPath = website_setting()->assets.'/ipd/ipdConsultation';
+            //     $second_document_name = @time().$second_document->getClientOriginalName();
+            //     @$second_document->move($documentPath,$second_document_name);
+            // }
+            // else
+            // {
+            //     $second_document_name = '';
+            // }
+            
+            $db['attendant_name'] = $post_data['attendant_name'];
+            $db['attendant_with_patient'] = $post_data['attendant_with_patient'];
+            $db['attendant_address'] = $post_data['attendant_address'];
+            $db['attendant_mobile'] = $post_data['attendant_mobile'];
+            $db['attendant_email'] = $post_data['attendant_email'];
+            $db['company_id'] = $post_data['company_id'];
+            $db['company_name'] = get_company_by_id($post_data['company_id'])->credit_compay;
+            $db['ref_letter_no'] = $post_data['ref_letter_no'];
+            $db['id_card_no'] = $post_data['id_card_no'];
+            $db['department_id'] = $post_data['department_id'];
+            $db['department_name'] = get_hospital_sub_department_by_id($post_data['department_id'])->name;
+            $db['doctor_id'] = $post_data['doctor_code'];
+            $db['doctor_unit_id'] = $post_data['doctor_unit_id'];
+            $db['sub_ward_id'] = $post_data['sub_ward_id'];
+            $db['bed_id'] = $post_data['bed_id'];
+            $db['bed_name'] = get_bed_by_id($post_data['bed_id'])->bed_number;
+            $db['chargeable_tariff'] = $post_data['chargeable_tariff'];
+            $db['treating_doctor_id'] = $post_data['treating_doctor'];
+            $db['mlc'] = $post_data['mlc'];
+            $db['remark'] = $post_data['remarks'];
+            $db['referred_type_id'] = $post_data['referral_type_id'];
+            $db['referred_by_id'] = $post_data['referred_by_master_id'];
+            $db['chief_complain_id'] = $post_data['chief_complain_id'];
+            $db['package_id'] = $post_data['package_id'];
+            $db['patient_type'] = $post_data['patient_type'];
+            $db['package_status'] = $post_data['package_status'];
+            $db['provisional_diagnosis'] = $post_data['provisional_diagnosis'];
+            $db['first_document_name'] = $post_data['first_document_name'];
+            // $db['first_document'] = $first_document_name;
+            $db['second_document_name'] = $post_data['second_document_name'];
+            // $db['second_document'] = $second_document_name;
+            
+            IPD_Consultation::where(['appointment_number'=>$aptNo,'timestamp'=>$timestamp])->update($db);
+            return redirect('admin/transaction/manage-ipd/manage-ipd-admission')->with('success','Data Update Successfully');
+        }
+        return view('ipd/ipd_consultation',['row'=>$row,'page_data'=>$page_data]);
     }
     function store_provisional_diagnosis(Request $request)
     {
@@ -631,9 +714,10 @@ class IPDController extends MasterIPDController
             {
                 $batch = get_ph_batch_by_batch_no_batch_id($result->batch_no);
                 $totalSalePrice += $result->sale_item_amount;
+                $batchMrp = ($batch->mrp) ? $batch->mrp : .1;
                 $total_amt += $result->sale_item_amount - $result->discount_amount;
                 $total_qty += $result->loose_quantity;
-                $newPackqty = $result->sale_item_amount / $batch->mrp;
+                $newPackqty = $result->sale_item_amount/$batchMrp;
                 $newLooseQty = round($newPackqty * $result->item_unit);
                 $looseQty = ($result->loose_quantity==null) ? $newLooseQty : $result->loose_quantity;
                 if($result->discount_type=='percent')
@@ -1154,7 +1238,7 @@ class IPDController extends MasterIPDController
         // $this->update_bed_master($bed_id, $update_data);
         // $this->hospital_controller->store_data_in_hospital_service_transactions($data);
         $page_data = array("page_title" => "IPD Services", "page_url" => "opd/opd-services",'store_url'=>'store-ipd-services');
-        $results = MasterIPDController::get_admitted_patient_by_user_type();
+        $results = (new IPD_Consultation)->getIpdPatientWithOtherDetails();
         return view('ipd/ipd_services',['results'=>$results,'page_data'=>$page_data]);
     }
     function ipd_services_back_date_entry(Request $request)
@@ -1256,11 +1340,12 @@ class IPDController extends MasterIPDController
         }
         return json_encode($response);
     }
-    function store_ipd_service_data_in_session(Request $request)
+    function store_ipd_service_data_in_session_old(Request $request)
     {
         
         $post_data = $request->all();
         $patient = get_patlent_selected_rows_by_patient_code($post_data['ipd_cart_uhid']);
+
         if($patient->patient_type!=Auth()->User()->user_type)
         {
             $response = [
@@ -1327,6 +1412,128 @@ class IPDController extends MasterIPDController
         else
         {
             if($post_data['net_ipd_service_charge']<0 || $post_data['net_ipd_service_charge']=='')
+            { 
+                $response = [
+                    'status'=>202,
+                    'msg'=>'Please Enter Valid Service Charge.'
+                ];     
+            }
+            else
+            {
+                // if all condition is false then insert data
+                $db = new IPD_service_session_cart;
+                $db->session_id = ($ipd_mediclaim_service_session_id) ? $ipd_mediclaim_service_session_id : $ipd_service_session_id;
+                $db->uhid = $post_data['ipd_cart_uhid'];
+                $db->ipid = $post_data['ipd_cart_ipid'];
+                $db->company_id = $post_data['ipd_company_id'];
+                $db->billing_head_id = $post_data['billing_head_id'];
+                $db->service_head_id = $post_data['service_head_id'];
+                $db->service_master_id = $post_data['service_id'];
+                $db->ward_master_id = $post_data['ipd_patient_ward_master_id'];
+                $db->doctor_code = $post_data['doctor_code'];
+                $db->qunatity = $post_data['quantity'];
+                $db->discount_percent = NULL;
+                $db->discount_amount = 0;
+                $db->service_charge = round($post_data['ipd_service_charge']);
+                $db->ipd_service_charge = round($post_data['net_ipd_service_charge']);
+                $db->timestamp = time();
+                $db->created_at = $service_date;
+                $db->updated_at = $service_date;
+                $db->save();
+                $response = [
+                    'status'=>200,
+                    'msg'=>'Services Added successfully.'
+                ];
+            }
+        }
+        return json_encode($response);
+    }
+    function store_ipd_service_data_in_session(Request $request)
+    {   
+        $post_data = $request->all();
+        $patient = get_patlent_selected_rows_by_patient_code($post_data['ipd_cart_uhid']);
+        
+        $serviceMasterRow = get_service_master($post_data['service_id']);
+       
+        $reqOt = (new Ot_request_ot_booking)->get_requested_ot_by_uhid_ipid($post_data['ipd_cart_uhid'],$post_data['ipd_cart_ipid'],$post_data['ipd_company_id'],$post_data['service_head_id'],$serviceMasterRow->sm_code,$post_data['ipd_patient_ward_master_id']);
+        
+        if($reqOt==true)
+        {
+            $response = [
+                'status'=>202,
+                'msg'=>'This service is already booked in the OT.'
+            ];
+            
+            return json_encode($response); die();
+        }
+
+        if($patient->patient_type!=Auth()->User()->user_type)
+        {
+            $response = [
+                'status'=>201,
+                'msg'=>"Invalid User Type, Patient Type is ".$patient->patient_type." and User Type is ".Auth()->User()->user_type
+            ];
+            return $response; die();
+        }
+        if($post_data['service_type']=='mediclaim')
+        {
+            if($ipd_mediclaim_service_session_id = $request->session()->get('ipd_mediclaim_service_session_id'))
+            {
+                $ipd_mediclaim_service_session_id = $request->session()->get('ipd_mediclaim_service_session_id');
+            }
+            else
+            {
+                $ipd_mediclaim_service_session_id = $request->session()->put('ipd_mediclaim_service_session_id', 'M'.mt_rand(000,999).time());
+                $ipd_mediclaim_service_session_id = $request->session()->get('ipd_mediclaim_service_session_id');
+            }
+        }
+        else
+        {
+            if($ipd_service_session_id = $request->session()->get('ipd_service_session_id'))
+            {
+                $ipd_service_session_id = $request->session()->get('ipd_service_session_id');
+            }
+            else
+            {
+                $ipd_service_session_id = $request->session()->put('ipd_service_session_id', 'S'.mt_rand(00000000,99999999));
+                $ipd_service_session_id = $request->session()->get('ipd_service_session_id');
+            }
+        }
+        
+        // check ipd service date
+        $service_date = '';
+        if(@$post_data['ipd_service_date'] == true)
+        {
+            $time = date('H:i:s');
+            $service_date = date("Y-m-d $time", strtotime($post_data['ipd_service_date']));//$post_data['ipd_service_date'];
+        }
+        else
+        {
+            $service_date = date('Y-m-d H:i:s');
+        }
+        // get current date with time
+        $from_date = date("Y-m-d 00:00:00", strtotime(date("Y-m-d")));
+        $to_date = date("Y-m-d 23:59:59", strtotime(date("Y-m-d"))); 
+        // get service master row
+        $service_row = get_service_master($post_data['service_id']);
+        // get today ipd service row with join ipd service master
+        $get_ipd_service_cart_today_row = DB::table('ipd_service_carts')
+                                          ->join('service_masters','ipd_service_carts.service_master_id','=','service_masters.sm_code')
+                                          ->where(['uhid'=>$post_data['ipd_cart_uhid'],'ipid'=>$post_data['ipd_cart_ipid'],'ipd_service_carts.company_id'=>$post_data['ipd_company_id'],'ipd_service_carts.billing_head_id'=>$post_data['billing_head_id'],'ipd_service_carts.service_head_id'=>$post_data['service_head_id'],'ipd_service_carts.service_master_id'=>$service_row->sm_code,'ipd_service_carts.status'=>1])->whereBetween('ipd_service_carts.created_at',[$from_date,$to_date])->first();
+        // check ipd service cart row already inserted or not
+        $ipd_cart_qry = DB::table('ipd_service_session_carts')->where(['session_id'=>$ipd_service_session_id,'billing_head_id'=>$post_data['billing_head_id'],'service_head_id'=>$post_data['service_head_id'],'service_master_id'=>$post_data['service_id']])->first();
+        // if ipd cart row is true or ipd service cart row inseration mode is single then reject
+        if($ipd_cart_qry==true || $get_ipd_service_cart_today_row->inseration_mode=='single')
+        {
+            $response = [
+                'status'=>201,
+                'msg'=>'Services already Inserted.'
+            ];
+        }
+        else
+        {
+            if(false)
+            //if($post_data['net_ipd_service_charge']<=0 || $post_data['net_ipd_service_charge']=='')
             { 
                 $response = [
                     'status'=>202,
@@ -4107,6 +4314,7 @@ class IPDController extends MasterIPDController
     }
     function ipd_bill_clearance(Request $request)
     {
+        
         $page_data = get_current_page_data();
         if($post_data = $request->all())
         {
@@ -4131,7 +4339,7 @@ class IPDController extends MasterIPDController
             }
             else
             {
-                $results = $query->select('appointment_number','member_code','ip_id','patient_full_name','bed_name','sub_ward_id','company_name','doctor_id','department_name','created_at')->whereBetween('updated_at',[$from_date,$to_date])->where(['status'=>3])->where(['consultation_type'=>'internal'])->orderBy('id','DESC')->get();
+                $results = $query->select('appointment_number','member_code','ip_id','patient_full_name','bed_name','sub_ward_id','company_name','doctor_id','department_name','created_at')->whereBetween('created_at',[$from_date,$to_date])->where(['status'=>3])->where(['consultation_type'=>'internal'])->orderBy('id','DESC')->get();
             }
             
             $response_data = [];
@@ -4173,6 +4381,7 @@ class IPDController extends MasterIPDController
                     'outstanding_amount'=>$ipd_bill_transaction_detail['totalDueAmount'],
                 ];   
             }
+            // dd($response_data);
             return view('ipd/ipd_bill_clearance',['results'=>$results,'page_data'=>$page_data,'post_data'=>$post_data,'response_data'=>$response_data]);
         }
         else

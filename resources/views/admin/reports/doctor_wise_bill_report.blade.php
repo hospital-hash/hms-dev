@@ -221,7 +221,7 @@
                                                 $totalConsultBillAmt += $totalNetCharge;
                                                 $totalConsultPaidAmt += $totalPaidAmount;
                                                 $totalConsultRefAmt += $totalRefundAmount;
-                                                $totalConsultdistAmt += $totalHospitalDiscount + $totalPharmacyDiscountAmt;
+                                                $totalConsultdistAmt += $totalHospitalDiscount + $totalPharmacyDiscountAmt + $ipdPackageDiscount;
                                                 $totalConsultOutStandAmt += $totalDueAmount;
                                                 $totalHospitalBillAmount += $totalBillAmount;
                                                 $totalWriteOfAmount += $consult->write_of_amount;
@@ -250,7 +250,7 @@
                                       <td nowrap><strong style="float:right">{{round($totalBillAmount)}}.00</strong></td>
                                       <td nowrap><strong style="float:right">{{round($totalNetCharge)}}.00</strong></td>
                                       <td nowrap><strong style="float:right">{{round($totalPaidAmount)}}.00</strong></td>
-                                      <td nowrap><strong style="float:right">{{round($totalHospitalDiscount + $totalPharmacyDiscountAmt)}}.00</strong></td>
+                                      <td nowrap><strong style="float:right">{{round($totalHospitalDiscount + $totalPharmacyDiscountAmt + $ipdPackageDiscount)}}.00</strong></td>
                                       <td nowrap><strong style="float:right">{{number_format($consult->write_of_amount)}}.00</strong></td>
                                       <td nowrap><strong style="float:right">{{round($totalRefundAmount)}}.00</strong></td>
                                       <td nowrap><strong style="float:right">{{number_format($totalDueAmount)}}.00</strong></td>

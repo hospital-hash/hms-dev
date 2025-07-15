@@ -108,13 +108,22 @@
                                             foreach($hospitalDiscounts as $hospitalDiscount){
                                             $totalServiceCharge += $hospitalDiscount->service_charge;
                                             $netSchemeDiscount = $hospitalDiscount->service_charge - $hospitalDiscount->ipd_service_charge;
+                                            $netSchemeDiscount = ($netSchemeDiscount) ? $netSchemeDiscount : 0 ; 
+                                            $serviceCharge = ($hospitalDiscount->service_charge) ? $hospitalDiscount->service_charge : 0 ;
                                             $totalSchemeDiscount += $netSchemeDiscount;
-                                            $discount_percent = ($netSchemeDiscount / $hospitalDiscount->service_charge) * 100;
+                                            if($netSchemeDiscount==0 || $serviceCharge==0)
+                                            {
+                                                $discount_percent = 0;
+                                            }
+                                            else
+                                            {
+                                                $discount_percent = ($netSchemeDiscount / $serviceCharge) * 100;
+                                            }
                                             
                                         ?>
                                         <tr class="odd gradeX">
                                             <td nowrap>{{$i++}}</td>
-                                            <td nowrap>{{$hospitalDiscount->uhid}}</td>
+                                            <td nowrap>{{$hospitalDiscount->uhid}} </td>
                                             <td nowrap>{{$hospitalDiscount->ipid}}</td>
                                             <td nowrap>{{get_service_head($hospitalDiscount->service_head_id)->name}}</td>
                                             <td nowrap>{{get_service_master_code($hospitalDiscount->service_master_id)->service_name}}</td>

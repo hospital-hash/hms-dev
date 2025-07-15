@@ -1,3 +1,38 @@
+$.ajaxSetup({
+    headers: {
+        'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+    }
+});
+
+function updateQuantity() {
+    const dosage = $('#dosage').val();
+    const days = parseInt($('#days').val(), 10);
+    
+    if (isNaN(days)) {
+        $('#quantity').val(0);
+        return;
+    }
+
+    let quantity = 0;
+
+    switch (dosage) {
+        case 'BD':
+            quantity = 2 * days;
+            break;
+        case 'TDS':
+            quantity = 3 * days;
+            break;
+        default:
+            quantity = 1 * days;
+    }
+
+    $('#quantity').val(quantity);
+}
+
+// Trigger on keyup and change
+$(document).on('keyup change', '#days, #dosage', updateQuantity);
+
+
 //////////  script for discharge summary //////////
 $(document).on('change', '.opd_patient_by_department_id', function() {
     let request_id = $(this).val();
@@ -60,6 +95,53 @@ $('#store_baby_info').on('click', function(event) {
         global_post_mrd_function_for_store_data(post_data, post_url, response_class);
     }
 });
+
+$('#submitCart').on('click', function() {
+    let cartData = [];
+
+    $('#cart_tbody tr').each(function() {
+        const row = $(this);
+        const item = {
+            item_name: row.find('input[name="item_name"]').val(),
+            item_id: row.find('input[name="item_id"]').val(),
+            dosage: row.find('select[name="dosage"]').val(),
+            days: row.find('input[name="days"]').val(),
+            special_instruction: row.find('select[name="special_instruction"]').val(),
+            quantity: row.find('input[name="quantity"]').val(),
+            remarks: row.find('input[name="remarks"]').val(),
+        };
+        cartData.push(item);
+    });
+    console.log(cartData);
+    // Send to API
+    $.ajax({
+        url: '/mrd/transaction/admission/store-nursing-care-session', // change to your API endpoint
+        type: 'get',
+        data: { cart: cartData },
+        contentType: 'application/json',
+        
+        success: function(response) {
+            console.log("this is response");
+            console.log(response);
+            get_success_alert_msg(response);
+            $('.show_cart_item').load(' .show_cart_item');
+            $('#cart_tbody tr').each(function() {
+                const row = $(this);
+                row.find('input[name="item_name"]').val('');
+                row.find('input[name="item_id"]').val('');
+                row.find('select[name="dosage"]').val('');
+                row.find('input[name="days"]').val('');
+                row.find('input[name="quantity"]').val('');
+                row.find('input[name="remarks"]').val('');
+            });
+        },
+        error: function(xhr) {
+            console.error('Error:', xhr.responseText);
+            alert('Failed to save cart.');
+        }
+    });
+});
+
 //  remove item from baby information
 $(document).on('click', '.remove_baby_info', function() {
     let request_id = $(this).attr('data-id');

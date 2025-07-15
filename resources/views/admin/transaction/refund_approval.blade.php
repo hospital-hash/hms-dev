@@ -221,9 +221,20 @@
                                         $id = get_row_with_where_condition_with_selected_column('opd_consultations',$opd_where,$opd_column)->id;
                                         $timestamp =  get_row_with_where_condition_with_selected_column('opd_consultations',$opd_where,$opd_column)->timestamp;
                                         $link_url = url("opd/receipt/$id/discharge-bill-receipt/$timestamp");
+                                        $printUrl = '#';
+                                        if($result_row->service_type=='OPD')
+                                        {
+                                            $opdService = DB::table('opd_services')->where(['receipt_no'=>$result_row->service_receipt_no,'opid'=>$result_row->opid_ipid])->first();
+                                            $printUrl = url("opd/opd_service_print/$opdService->id");
+                                        }
+                                        if($result_row->service_type=='IPD')
+                                        {
+                                            
+                                        }
                                     ?>
                                     <button type="submit" class="btn btn-info m-r-20"> Submit</button>&nbsp;&nbsp;
-                                    <a onclick="window.open('<?php echo $link_url; ?>', 'mywindow', 'location=0,status=0,scrollbars=0,width=1000,height=600');" class="btn btn-info m-r-20">View Bill </a>&nbsp;&nbsp;
+                                    <a onclick="window.open('<?php echo $printUrl; ?>', 'mywindow', 'location=0,status=0,scrollbars=0,width=1000,height=600');" class="btn btn-info m-r-20">View Bill </a>&nbsp;&nbsp;
+                                    <!-- <a href="#" class="btn btn-info m-r-20">View Bill </a> -->
                                     
                                     
                                 </div>

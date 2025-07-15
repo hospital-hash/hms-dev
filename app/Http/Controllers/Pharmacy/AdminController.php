@@ -525,7 +525,7 @@ class AdminController extends Controller
             else
             {
                 $ph_generic_id = implode(', ',$post_data['ph_generic_id']);
-                $ph_generic_name = implode(', ',get_ph_generic_master_by_id($post_data['ph_generic_id'])->name);
+                // $ph_generic_name = implode(', ',get_ph_generic_master_by_id($post_data['ph_generic_id'])->name);
             }
             if(@$post_data['ph_generic_strength']=='')
             {

@@ -99,6 +99,7 @@
                                         <th nowrap>Address	 </th>
                                         <th nowrap>Doctor </th>
                                         <th nowrap>Surgeon  </th>
+                                        <th nowrap>Anesthesia  </th>
                                         <th nowrap>Asistant Surgeon </th>
                                         <th nowrap>Nurse </th>
                                         <th nowrap>Department	 </th>
@@ -143,6 +144,7 @@
                                         <td nowrap>{{$patient->local_address}}</td>
                                         <td nowrap>Dr. {{@$result->doctor_name}}</td>
                                         <td nowrap>Dr. {{get_member_selected_rows_by_member_code(@$req_ot_booking->surgon_doctor_code)->first_name}}</td>
+                                        <td nowrap>{{@$req_ot_booking->anesthesia}}</td>
                                         <td nowrap>
                                             <?php 
                                                 $assistant_surgon_ary = explode(',',$req_ot_booking->assistant_surgon);

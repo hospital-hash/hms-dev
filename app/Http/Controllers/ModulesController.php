@@ -767,8 +767,8 @@ class ModulesController extends Controller
                 </div>
             </div>        
         ';
-        // $email = ['vansh@unitedmedicity.com','pramod@unitedmedicity.com'];
-        $email = ['karansahani98@gmail.com','sandeepmail123@gmail.com'];
+        $email = ['vansh@unitedmedicity.com','pramod@unitedmedicity.com'];
+        // $email = ['karansahani98@gmail.com','sandeepmail123@gmail.com'];
         $sms_message = $output;
         $subject = "Pharmacy Day Book Report";
         $this->send_email($email, $sms_message,$subject);
@@ -1245,8 +1245,8 @@ class ModulesController extends Controller
 
 
 
-        // $email = ['vansh@unitedmedicity.com','pramod@unitedmedicity.com'];
-        $email = ['karansahani98@gmail.com','sandeepmail123@gmail.com'];
+        $email = ['vansh@unitedmedicity.com','pramod@unitedmedicity.com'];
+        // $email = ['karansahani98@gmail.com','sandeepmail123@gmail.com'];
         $sms_message = $output;
         $subject = "Hospital Day Book Report";
         $this->send_email($email, $sms_message,$subject);

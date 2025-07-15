@@ -41,7 +41,8 @@
                                         <th nowrap>ID </th>
                                         <th nowrap>Patient </th>
                                         <th nowrap>Doctor	 </th>
-                                        <th nowrap>Anesthetist name	 </th>
+                                        <!-- <th nowrap>Anesthetist name	 </th> -->
+                                        <th nowrap>Anesthesia	 </th>
                                         <th nowrap>Booking Type </th>
                                         <th nowrap>Booking Date	 </th>
                                         <th nowrap>Operation Date </th>
@@ -69,7 +70,8 @@
                                         <td nowrap>{{@$result->patient_name}}</td>
                                         <td nowrap>Dr. {{@$result->doctor_name}}</td>
                                         <td nowrap>{{@$result->anesthesia}}</td>
-                                        <td nowrap>{{@$result->booking_type}}</td>
+                                        <!-- <td nowrap>{{@$result->anesthesia}}</td> -->
+                                        <td nowrap>{{($result->booking_type==1) ? 'Confirm' :'Tentative'}}</td>
                                         <td nowrap>{{@$result->created_at}}</td>
                                         <td nowrap>{{@$result->date_of_operation}}</td>
                                         <td nowrap>{{@$result->start_time}}</td>
