@@ -1,0 +1,10 @@
+
+[2025-12-17T10:38:01+05:30] Running scheduled command: '/usr/bin/php8.1' 'artisan' phBatchLiveCorn:corn > '/dev/null' 2>&1
+
+[2025-12-17T10:39:01+05:30] Running scheduled command: '/usr/bin/php8.1' 'artisan' phBatchLiveCorn:corn > '/dev/null' 2>&1
+nohup: ignoring input
+
+[2025-12-17T10:46:41+05:30] Running scheduled command: '/usr/bin/php8.1' 'artisan' phBatchLiveCorn:corn > '/dev/null' 2>&1
+nohup: ignoring input
+
+[2025-12-17T10:49:18+05:30] Running scheduled command: '/usr/bin/php8.1' 'artisan' phBatchLiveCorn:corn > '/dev/null' 2>&1
